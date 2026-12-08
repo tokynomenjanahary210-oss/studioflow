@@ -15,5 +15,8 @@ Flight::route('/bonjour/@nom', function ($nom) {
 });
 
 Flight::route('/clients', [$customerController, 'index']);
+Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
+Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
+Flight::route('/clients/@id', [$customerController, 'show']);
 
 Flight::start();
