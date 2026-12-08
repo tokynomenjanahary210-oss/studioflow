@@ -1,0 +1,40 @@
+<?php
+$pageTitle = $pageTitle ?? 'StudioFlow';
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= htmlspecialchars($pageTitle) ?> - StudioFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/studioflow.css">
+</head>
+<body>
+<div class="app-page">
+    <header class="app-header">
+        <a class="brand" href="/clients" aria-label="StudioFlow">
+            <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4">
+                <path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/>
+            </svg>
+            <span>STUDIOFLOW</span>
+        </a>
+        <?php if (isset($_SESSION['user'])): ?>
+            <div class="account-tools">
+                <span class="account-label">
+                    <?= htmlspecialchars($_SESSION['user']['name']) ?>
+                    <span class="role-label"><?= htmlspecialchars($_SESSION['user']['role']) ?></span>
+                </span>
+                <form method="post" action="/deconnexion">
+                    <button class="button button-outline" type="submit">Se déconnecter</button>
+                </form>
+            </div>
+        <?php else: ?>
+            <nav class="account-tools" aria-label="Compte">
+                <a class="button button-outline" href="/connexion">Connexion</a>
+                <a class="button" href="/inscription">Inscription</a>
+            </nav>
+        <?php endif; ?>
+    </header>

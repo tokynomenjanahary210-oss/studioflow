@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>STUDIOFLOW — Brand board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #142B55;
+            --cobalt: #2458C5;
+            --periwinkle: #8BA9F0;
+            --cream: #F2EBDD;
+            --charcoal: #252525;
+            --white: #FFFFFF;
+            --gap: 16px;
+            font-family: Inter, sans-serif;
+            color: var(--charcoal);
+            background: var(--cream);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: var(--cream);
+            color: var(--charcoal);
+            font-family: Inter, sans-serif;
+        }
+
+        .page-head {
+            width: min(1600px, 100%);
+            margin: 0 auto 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            font: 12px 'Space Mono', monospace;
+            color: var(--navy);
+        }
+
+        .board {
+            width: min(1600px, 100%);
+            aspect-ratio: 16 / 9;
+            min-height: 0;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            grid-template-rows: repeat(10, minmax(0, 1fr));
+            gap: var(--gap);
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--navy);
+        }
+
+        .panel { min-width: 0; overflow: hidden; position: relative; }
+        .hero {
+            grid-column: 1 / 6;
+            grid-row: 1 / 7;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 22px;
+            background: var(--cream);
+        }
+
+        .hero-top, .panel-label, .micro, .meta {
+            font: 10px 'Space Mono', monospace;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        .hero-top { display: flex; justify-content: space-between; color: var(--navy); }
+        .hero-logo { display: flex; align-items: center; gap: 12px; color: var(--navy); }
+        .hero-logo svg { width: 48px; height: 48px; flex: none; }
+        .hero-logo span { font: 700 19px 'Space Grotesk', sans-serif; letter-spacing: .04em; }
+
+        .hero h1 {
+            max-width: 520px;
+            margin: 24px 0 12px;
+            color: var(--navy);
+            font: 700 clamp(40px, 5vw, 76px)/.9 'Space Grotesk', sans-serif;
+            letter-spacing: -.065em;
+        }
+
+        .hero h1 span { color: var(--cobalt); }
+        .hero .support { max-width: 330px; margin: 0; font-size: 13px; line-height: 1.5; }
+        .hero-bottom { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+        .hero-bottom .slogan { color: var(--cobalt); font: 700 12px 'Space Mono', monospace; }
+        .hero-bottom .issue { color: var(--navy); font: 10px 'Space Mono', monospace; }
+
+        .wave-art { position: absolute; right: 18px; bottom: 68px; width: 44%; height: 125px; }
+
+        .product {
+            grid-column: 6 / 13;
+            grid-row: 1 / 8;
+            padding: 16px;
+            background: var(--navy);
+            color: var(--white);
+        }
+
+        .product-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .panel-label { margin: 0; color: var(--periwinkle); }
+        .product-head .meta { color: var(--white); }
+
+        .app-window {
+            height: calc(100% - 26px);
+            min-height: 390px;
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            overflow: hidden;
+            background: var(--cream);
+            color: var(--charcoal);
+            border: 1px solid var(--periwinkle);
+        }
+
+        .sidebar {
+            padding: 14px 10px;
+            background: var(--navy);
+            color: var(--white);
+        }
+
+        .mini-brand { display: flex; align-items: center; gap: 7px; margin-bottom: 20px; font: 700 12px 'Space Grotesk', sans-serif; }
+        .mini-brand svg { width: 24px; height: 24px; }
+        .nav-item { display: block; margin: 4px 0; padding: 7px 8px; color: var(--white); font-size: 10px; text-decoration: none; }
+        .nav-item.active { background: var(--cobalt); }
+        .workspace { min-width: 0; padding: 14px; }
+        .workspace-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .workspace h2 { margin: 0; color: var(--navy); font: 700 22px 'Space Grotesk', sans-serif; }
+        .user-chip { color: var(--navy); font: 9px 'Space Mono', monospace; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .stat, .data-card { padding: 10px; background: var(--white); border: 1px solid var(--periwinkle); }
+        .stat span { display: block; color: var(--navy); font: 9px 'Space Mono', monospace; }
+        .stat strong { display: block; margin-top: 4px; color: var(--cobalt); font: 700 22px 'Space Grotesk', sans-serif; }
+        .dashboard-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+        .data-card h3 { margin: 0 0 8px; color: var(--navy); font: 600 12px 'Space Grotesk', sans-serif; }
+        .bars { height: 78px; display: flex; align-items: end; gap: 6px; border-bottom: 1px solid var(--navy); }
+        .bars i { display: block; flex: 1; background: var(--cobalt); }
+        .bars i:nth-child(1) { height: 82%; }
+        .bars i:nth-child(2) { height: 30%; background: var(--periwinkle); }
+        .booking { display: flex; justify-content: space-between; gap: 5px; padding: 5px 0; border-bottom: 1px solid var(--cream); font-size: 9px; }
+        .booking b { color: var(--navy); font-weight: 600; }
+        .client-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 9px; }
+        .client-table th, .client-table td { padding: 5px 4px; border-bottom: 1px solid var(--periwinkle); text-align: left; }
+        .client-table th { color: var(--navy); font: 9px 'Space Mono', monospace; }
+
+        .palette { grid-column: 1 / 4; grid-row: 7 / 11; padding: 14px; background: var(--navy); color: var(--white); }
+        .palette h2, .type h2, .marks h2, .applications h2 { margin: 8px 0 10px; font: 600 15px 'Space Grotesk', sans-serif; }
+        .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .swatch { min-height: 46px; padding: 6px; display: flex; flex-direction: column; justify-content: end; font: 8px 'Space Mono', monospace; }
+        .swatch.cream, .swatch.white, .swatch.peri { color: var(--navy); }
+        .swatch.navy, .swatch.blue, .swatch.charcoal { color: var(--white); }
+        .swatch.navy { background: var(--navy); border: 1px solid var(--periwinkle); }
+        .swatch.blue { background: var(--cobalt); }
+        .swatch.peri { background: var(--periwinkle); }
+        .swatch.cream { background: var(--cream); }
+        .swatch.charcoal { background: var(--charcoal); }
+        .swatch.white { background: var(--white); }
+
+        .type { grid-column: 4 / 8; grid-row: 8 / 11; padding: 14px; background: var(--cream); }
+        .type-sample { margin: 5px 0; color: var(--navy); }
+        .type-sample.display { font: 700 23px 'Space Grotesk', sans-serif; }
+        .type-sample.body { font: 12px Inter, sans-serif; }
+        .type-sample.code { font: 10px 'Space Mono', monospace; }
+
+        .marks { grid-column: 8 / 10; grid-row: 8 / 11; padding: 12px; background: var(--white); border: 1px solid var(--periwinkle); }
+        .marks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .mark-tile { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px; background: var(--cream); }
+        .mark-tile svg { width: 20px; height: 20px; flex: none; }
+        .mark-tile span { color: var(--navy); font: 700 7px 'Space Grotesk', sans-serif; letter-spacing: .02em; }
+        .mark-tile.stacked { flex-direction: column; gap: 0; }
+        .mark-tile.symbol svg { width: 28px; height: 28px; }
+        .mark-tile.mono { background: var(--cream); }
+        .mark-tile.mono svg { stroke: var(--charcoal); }
+        .mark-tile.mono span { color: var(--charcoal); }
+        .mark-tile.dark svg { stroke: var(--white); }
+        .mark-tile.dark span { color: var(--white); }
+        .mark-tile.dark { background: var(--navy); }
+        .mark-tile.light { background: var(--white); border: 1px solid var(--periwinkle); }
+
+        .applications { grid-column: 10 / 13; grid-row: 8 / 11; padding: 14px; background: var(--cobalt); color: var(--white); }
+        .applications h2 { color: var(--white); }
+        .cards { display: flex; align-items: center; gap: 8px; }
+        .business-card { width: 100px; height: 58px; padding: 8px; background: var(--cream); color: var(--navy); box-shadow: 3px 3px 0 var(--navy); }
+        .business-card b { display: block; font: 700 9px 'Space Grotesk', sans-serif; }
+        .business-card small { font: 7px 'Space Mono', monospace; }
+        .app-icon { width: 48px; height: 48px; display: grid; place-items: center; background: var(--navy); border: 1px solid var(--periwinkle); }
+        .app-icon svg { width: 34px; height: 34px; }
+        .no-photo { position: absolute; right: 16px; top: 16px; color: var(--periwinkle); font: 9px 'Space Mono', monospace; }
+
+        @media (max-width: 1100px) {
+            body { padding: 12px; }
+            .board { min-width: 1400px; }
+            .page-head { min-width: 1400px; }
+            body { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-head">
+        <span>STUDIOFLOW / BRAND IDENTITY</span>
+        <span>CREATIVE EDITORIAL × SWISS MODERNIST × MUSIC TECHNOLOGY</span>
+    </div>
+
+    <main class="board" aria-label="Planche de marque StudioFlow au format paysage">
+        <section class="panel hero">
+            <div class="hero-top"><span>Music studio management platform</span><span>01 — 06</span></div>
+            <div>
+                <div class="hero-logo">
+                    <svg viewBox="0 0 48 48" role="img" aria-label="Symbole sonore StudioFlow">
+                        <g fill="none" stroke="currentColor" stroke-width="3">
+                            <path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/>
+                        </g>
+                    </svg>
+                    <span>STUDIOFLOW</span>
+                </div>
+                <h1>MAKE ROOM<br>FOR <span>SOUND.</span></h1>
+                <p class="support">A creative space for music.<br>A smart space for management.</p>
+            </div>
+            <div class="hero-bottom">
+                <span class="slogan">SOUND, IN GOOD HANDS.</span>
+                <span class="issue">BRAND BOARD — 2026</span>
+            </div>
+            <svg class="wave-art" viewBox="0 0 360 120" aria-hidden="true">
+                <g fill="none" stroke="#2458C5" stroke-width="2">
+                    <path d="M0 60 C45 60 45 12 90 12 S135 108 180 108 225 12 270 12 315 60 360 60"/>
+                    <path d="M0 60 C45 60 45 27 90 27 S135 93 180 93 225 27 270 27 315 60 360 60" opacity=".7"/>
+                    <path d="M0 60 C45 60 45 42 90 42 S135 78 180 78 225 42 270 42 315 60 360 60" opacity=".45"/>
+                </g>
+            </svg>
+        </section>
+
+        <section class="panel product">
+            <div class="product-head">
+                <p class="panel-label">02 — Digital product / Dashboard concept</p>
+                <span class="meta">Vue d’ensemble · Antananarivo</span>
+            </div>
+            <div class="app-window">
+                <aside class="sidebar">
+                    <div class="mini-brand">
+                        <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="4">
+                            <path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/>
+                        </svg>
+                        <span>STUDIOFLOW</span>
+                    </div>
+                    <a class="nav-item active" href="#">Tableau de bord</a>
+                    <a class="nav-item" href="#">Clients</a>
+                    <a class="nav-item" href="#">Réservations</a>
+                    <a class="nav-item" href="#">Prestations</a>
+                    <a class="nav-item" href="#">Statistiques</a>
+                    <a class="nav-item" href="#">Administration</a>
+                    <span class="no-photo">MOCKUP UI</span>
+                </aside>
+                <div class="workspace">
+                    <div class="workspace-top">
+                        <h2>Bonjour, Toky</h2>
+                        <span class="user-chip">GESTIONNAIRE · 08 DÉC.</span>
+                    </div>
+                    <div class="stats">
+                        <div class="stat"><span>CLIENTS ACTIFS</span><strong>07</strong></div>
+                        <div class="stat"><span>RÉSERVATIONS À VENIR</span><strong>04</strong></div>
+                        <div class="stat"><span>PRESTATIONS</span><strong>08</strong></div>
+                    </div>
+                    <div class="dashboard-grid">
+                        <div class="data-card">
+                            <h3>Revenus terminés · MGA</h3>
+                            <div class="bars" aria-label="Graphique des revenus de démonstration"><i></i><i></i></div>
+                            <p class="micro">NOV. 535 000 · DÉC. 190 000 · DÉMO</p>
+                        </div>
+                        <div class="data-card">
+                            <h3>Réservations à venir</h3>
+                            <div class="booking"><b>Salle A</b><span>09 déc. · 3 h</span></div>
+                            <div class="booking"><b>Salle B</b><span>12 déc. · 2 h</span></div>
+                            <div class="booking"><b>Enregistrement</b><span>15 déc. · 5 h</span></div>
+                        </div>
+                    </div>
+                    <div class="data-card" style="margin-top:8px">
+                        <h3>Activité récente</h3>
+                        <table class="client-table">
+                            <thead><tr><th>CLIENT</th><th>PRESTATION</th><th>STATUT</th></tr></thead>
+                            <tbody>
+                                <tr><td>Tantsaha Rock</td><td>Salle A · 2 h</td><td>TERMINÉE</td></tr>
+                                <tr><td>Zébus Électriques</td><td>Salle B · 3 h</td><td>TERMINÉE</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel palette">
+            <p class="panel-label">03 — Palette officielle</p>
+            <h2>Couleurs</h2>
+            <div class="swatches">
+                <div class="swatch navy">DEEP NAVY<br>#142B55</div>
+                <div class="swatch blue">ELECTRIC COBALT<br>#2458C5</div>
+                <div class="swatch peri">PERIWINKLE<br>#8BA9F0</div>
+                <div class="swatch cream">WARM CREAM<br>#F2EBDD</div>
+                <div class="swatch charcoal">CHARCOAL<br>#252525</div>
+                <div class="swatch white">PURE WHITE<br>#FFFFFF</div>
+            </div>
+        </section>
+
+        <section class="panel type">
+            <p class="panel-label">04 — Typographie</p>
+            <h2>Trois voix / un système</h2>
+            <p class="type-sample display">Space Grotesk Bold</p>
+            <p class="type-sample body">Inter Medium — interface et lecture.</p>
+            <p class="type-sample code">SPACE MONO / REF. SF–024</p>
+        </section>
+
+        <section class="panel marks">
+            <p class="panel-label">05 — Variantes du logo</p>
+            <h2>Six versions</h2>
+            <div class="marks-grid">
+                <div class="mark-tile light">
+                    <svg viewBox="0 0 48 48" aria-label="Logo horizontal" fill="none" stroke="#142B55" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg><span>STUDIOFLOW</span>
+                </div>
+                <div class="mark-tile stacked light">
+                    <svg viewBox="0 0 48 48" aria-label="Logo empilé" fill="none" stroke="#2458C5" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg><span>STUDIOFLOW</span>
+                </div>
+                <div class="mark-tile symbol light" aria-label="Version symbole seul">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#142B55" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg>
+                </div>
+                <div class="mark-tile mono">
+                    <svg viewBox="0 0 48 48" aria-label="Version monochrome" fill="none" stroke="#FFFFFF" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg><span>STUDIOFLOW</span>
+                </div>
+                <div class="mark-tile dark">
+                    <svg viewBox="0 0 48 48" aria-label="Logo sur fond sombre" fill="none" stroke="#FFFFFF" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg><span>STUDIOFLOW</span>
+                </div>
+                <div class="mark-tile light">
+                    <svg viewBox="0 0 48 48" aria-label="Logo sur fond clair" fill="none" stroke="#2458C5" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg><span>STUDIOFLOW</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel applications">
+            <p class="panel-label">06 — Applications de marque</p>
+            <h2>Identité en usage</h2>
+            <div class="cards">
+                <div class="business-card"><b>STUDIOFLOW</b><small>MAKE ROOM FOR SOUND.</small></div>
+                <div class="app-icon" aria-label="Icône d’application">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#FFFFFF" stroke-width="4"><path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/></svg>
+                </div>
+            </div>
+            <p class="micro">Carte de visite · Icône d’application</p>
+        </section>
+    </main>
+</body>
+</html>
