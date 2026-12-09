@@ -7,6 +7,10 @@ class CustomerController
 {
     public function index(): void
     {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+
         $db = Database::get();
         $perPage = 5;
         $requestedPage = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
@@ -36,6 +40,10 @@ class CustomerController
 
     public function show(string $id): void
     {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+
         $customerId = filter_var($id, FILTER_VALIDATE_INT);
 
         if ($customerId === false || $customerId < 1) {
@@ -61,6 +69,10 @@ class CustomerController
 
     public function create(): void
     {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+
         $formData = [
             'name' => '',
             'contact_name' => '',
@@ -107,6 +119,10 @@ class CustomerController
 
     public function edit(string $id): void
     {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+
         $customerId = filter_var($id, FILTER_VALIDATE_INT);
 
         if ($customerId === false || $customerId < 1) {
@@ -172,6 +188,34 @@ class CustomerController
         }
 
         require __DIR__ . '/../views/customers/edit.php';
+    }
+
+    public function delete(string $id): void
+    {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+
+        $customerId = filter_var($id, FILTER_VALIDATE_INT);
+
+        if ($customerId === false || $customerId < 1) {
+            $this->notFound();
+            return;
+        }
+
+        $statement = Database::get()->prepare(
+            'UPDATE customer
+             SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id = :id AND deleted_at IS NULL'
+        );
+        $statement->execute(['id' => $customerId]);
+
+        if ($statement->rowCount() === 0) {
+            $this->notFound();
+            return;
+        }
+
+        Flight::redirect('/clients?deleted=1');
     }
 
     private function notFound(): void

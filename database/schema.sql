@@ -18,6 +18,7 @@ CREATE TABLE user (
 -- Clients : groupes ou artistes qui réservent
 CREATE TABLE customer (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER UNIQUE REFERENCES user(id) ON DELETE SET NULL,
     name         TEXT NOT NULL,
     contact_name TEXT,
     email        TEXT,

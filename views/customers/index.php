@@ -1,63 +1,80 @@
+<?php
+$pageTitle = 'Liste des clients';
+require __DIR__ . '/../partials/page_start.php';
+?>
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste des clients - StudioFlow</title>
-</head>
-<body>
+        <main class="content-card">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">GESTION DU STUDIO</p>
+                    <h1>Clients</h1>
+                    <p class="intro">Retrouve les groupes et artistes qui réservent le studio.</p>
+                </div>
+                <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                    <a class="button" href="/clients/nouveau">Ajouter un client</a>
+                <?php endif; ?>
+            </div>
 
-    <h1>Liste des clients</h1>
+            <?php if (($_GET['created'] ?? '') === '1'): ?>
+                <p class="notice" role="status">Le client a été créé.</p>
+            <?php endif; ?>
+            <?php if (($_GET['deleted'] ?? '') === '1'): ?>
+                <p class="notice" role="status">Le client a été supprimé.</p>
+            <?php endif; ?>
+            <?php if (($_GET['connexion'] ?? '') === 'ok'): ?>
+                <p class="notice" role="status">Connexion réussie.</p>
+            <?php endif; ?>
 
-    <p>Voici les clients enregistrés dans StudioFlow.</p>
-    <p><a href="/clients/nouveau">Ajouter un client</a></p>
-
-    <?php if (($_GET['created'] ?? '') === '1'): ?>
-        <p role="status">Le client a été créé.</p>
-    <?php endif; ?>
-
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nom du groupe / artiste</th>
-                <th>Contact</th>
-                <th>Email</th>
-                <th>Téléphone</th>
-                <th>Fiche</th>
-            </tr>
-        </thead>
-
-        <tbody>
             <?php if ($customers === []): ?>
-                <tr><td colspan="6">Aucun client enregistré.</td></tr>
+                <div class="empty-state">
+                    <p class="eyebrow">AUCUN RÉSULTAT</p>
+                    <h2>Aucun client enregistré</h2>
+                    <p>Ajoute le premier groupe ou artiste pour commencer.</p>
+                    <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                        <a class="button" href="/clients/nouveau">Ajouter un client</a>
+                    <?php endif; ?>
+                </div>
             <?php else: ?>
-                <?php foreach ($customers as $customer): ?>
-                    <tr>
-                        <td><?= htmlspecialchars((string) $customer['id']) ?></td>
-                        <td><?= htmlspecialchars($customer['name']) ?></td>
-                        <td><?= htmlspecialchars($customer['contact_name'] ?? '') ?></td>
-                        <td><?= htmlspecialchars($customer['email'] ?? '') ?></td>
-                        <td><?= htmlspecialchars($customer['phone'] ?? '') ?></td>
-                        <td><a href="/clients/<?= (int) $customer['id'] ?>">Voir la fiche</a></td>
-                    </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </tbody>
-    </table>
+                <div class="table-wrap">
+                    <table class="customer-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Groupe / artiste</th>
+                                <th>Contact</th>
+                                <th>E-mail</th>
+                                <th>Téléphone</th>
+                                <th>Fiche</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($customers as $customer): ?>
+                                <tr>
+                                    <td class="mono"><?= htmlspecialchars((string) $customer['id']) ?></td>
+                                    <td class="customer-name"><?= htmlspecialchars($customer['name']) ?></td>
+                                    <td><?= htmlspecialchars($customer['contact_name'] ?? '—') ?></td>
+                                    <td><?= htmlspecialchars($customer['email'] ?? '—') ?></td>
+                                    <td><?= htmlspecialchars($customer['phone'] ?? '—') ?></td>
+                                    <td><a href="/clients/<?= (int) $customer['id'] ?>">Voir la fiche</a></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
 
-    <?php if ($totalPages > 1): ?>
-        <nav aria-label="Pagination des clients">
-            <?php if ($page > 1): ?>
-                <a href="/clients?page=<?= $page - 1 ?>">Page précédente</a>
+                <?php if ($totalPages > 1): ?>
+                    <nav class="pagination" aria-label="Pagination des clients">
+                        <?php if ($page > 1): ?>
+                            <a class="button button-outline" href="/clients?page=<?= $page - 1 ?>">Page précédente</a>
+                        <?php else: ?>
+                            <span></span>
+                        <?php endif; ?>
+                        <span class="page-count">PAGE <?= $page ?> / <?= $totalPages ?></span>
+                        <?php if ($page < $totalPages): ?>
+                            <a class="button button-outline" href="/clients?page=<?= $page + 1 ?>">Page suivante</a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
             <?php endif; ?>
-            <span>Page <?= $page ?> sur <?= $totalPages ?></span>
-            <?php if ($page < $totalPages): ?>
-                <a href="/clients?page=<?= $page + 1 ?>">Page suivante</a>
-            <?php endif; ?>
-        </nav>
-    <?php endif; ?>
-
-</body>
-</html>
+        </main>
+<?php require __DIR__ . '/../partials/page_end.php'; ?>

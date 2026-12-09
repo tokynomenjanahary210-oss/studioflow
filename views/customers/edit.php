@@ -1,11 +1,9 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Modifier un client - StudioFlow</title>
-</head>
-<body>
+<?php
+$pageTitle = 'Modifier un client';
+require __DIR__ . '/../partials/page_start.php';
+?>
+<main class="content-card form-card">
+    <p class="eyebrow">GESTION DU STUDIO</p>
     <h1>Modifier un client</h1>
 
     <?php if ($errors !== []): ?>
@@ -40,9 +38,9 @@
             <input id="phone" name="phone" type="tel"
                    value="<?= htmlspecialchars($formData['phone']) ?>">
         </p>
-        <button type="submit">Enregistrer les modifications</button>
+        <button class="button" type="submit">Enregistrer les modifications</button>
     </form>
 
     <p><a href="/clients/<?= (int) $customerId ?>">Annuler et retourner à la fiche</a></p>
-</body>
-</html>
+</main>
+<?php require __DIR__ . '/../partials/page_end.php'; ?>

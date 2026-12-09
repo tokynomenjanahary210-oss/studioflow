@@ -1,18 +1,16 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fiche client - StudioFlow</title>
-</head>
-<body>
+<?php
+$pageTitle = 'Fiche client';
+require __DIR__ . '/../partials/page_start.php';
+?>
+<main class="content-card">
+    <p class="eyebrow">FICHE CLIENT</p>
     <h1><?= htmlspecialchars($customer['name']) ?></h1>
 
     <?php if (($_GET['updated'] ?? '') === '1'): ?>
-        <p role="status">Les informations du client ont été modifiées.</p>
+        <p class="notice" role="status">Les informations du client ont été modifiées.</p>
     <?php endif; ?>
 
-    <dl>
+    <dl class="detail-list">
         <dt>Contact</dt>
         <dd><?= htmlspecialchars($customer['contact_name'] ?? 'Non renseigné') ?></dd>
 
@@ -26,7 +24,17 @@
         <dd><?= htmlspecialchars($customer['created_at']) ?></dd>
     </dl>
 
-    <p><a href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier ce client</a></p>
-    <p><a href="/clients">Retour à la liste des clients</a></p>
-</body>
-</html>
+    <div class="actions">
+        <?php if (isset($_SESSION['user'])): ?>
+            <a class="button" href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier ce client</a>
+        <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
+            <form method="post" action="/clients/<?= (int) $customer['id'] ?>/supprimer"
+                  onsubmit="return confirm('Supprimer ce client ?');">
+                <button class="button button-danger" type="submit">Supprimer ce client</button>
+            </form>
+        <?php endif; ?>
+        <?php endif; ?>
+        <a href="/clients">Retour à la liste des clients</a>
+    </div>
+</main>
+<?php require __DIR__ . '/../partials/page_end.php'; ?>

@@ -3,7 +3,7 @@ $pageTitle = 'Connexion';
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card auth-card">
-    <p class="eyebrow">ESPACE ÉQUIPE</p>
+    <p class="eyebrow">ESPACE STUDIOFLOW</p>
     <h1>Connexion à StudioFlow</h1>
 
     <?php if (($_GET['besoin'] ?? '') === 'connexion'): ?>

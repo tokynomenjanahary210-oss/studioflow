@@ -3,11 +3,20 @@
 require 'vendor/autoload.php';
 
 require_once __DIR__ . '/controllers/CustomerController.php';
+require_once __DIR__ . '/controllers/AuthController.php';
+require_once __DIR__ . '/controllers/StudioController.php';
+require_once __DIR__ . '/controllers/EquipmentController.php';
+require_once __DIR__ . '/controllers/ProfileController.php';
 
 $customerController = new CustomerController();
+$authController = new AuthController();
+$studioController = new StudioController();
+$equipmentController = new EquipmentController();
+$profileController = new ProfileController();
+AuthController::startSession();
 
 Flight::route('/', function () {
-    echo 'Hello StudioFlow !';
+    require __DIR__ . '/views/home.php';
 });
 
 Flight::route('/bonjour/@nom', function ($nom) {
@@ -17,6 +26,15 @@ Flight::route('/bonjour/@nom', function ($nom) {
 Flight::route('/clients', [$customerController, 'index']);
 Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
 Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
+Flight::route('POST /clients/@id/supprimer', [$customerController, 'delete']);
 Flight::route('/clients/@id', [$customerController, 'show']);
+Flight::route('/studios', [$studioController, 'index']);
+Flight::route('/studios/@code', [$studioController, 'show']);
+Flight::route('GET|POST /admin/equipements', [$equipmentController, 'index']);
+Flight::route('POST /admin/equipements/@roomId/@equipmentId/supprimer', [$equipmentController, 'remove']);
+Flight::route('GET|POST /mon-compte', [$profileController, 'index']);
+Flight::route('GET|POST /inscription', [$authController, 'register']);
+Flight::route('GET|POST /connexion', [$authController, 'login']);
+Flight::route('POST /deconnexion', [$authController, 'logout']);
 
 Flight::start();

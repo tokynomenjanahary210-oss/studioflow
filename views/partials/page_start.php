@@ -15,7 +15,7 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
 <body>
 <div class="app-page">
     <header class="app-header">
-        <a class="brand" href="/clients" aria-label="StudioFlow">
+        <a class="brand" href="/" aria-label="StudioFlow">
             <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4">
                 <path d="M5 19v10M13 11v26M21 6v36M29 14v20M37 9v30M45 18v12"/>
             </svg>
@@ -23,6 +23,13 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
         </a>
         <?php if (isset($_SESSION['user'])): ?>
             <div class="account-tools">
+                <a class="button button-outline" href="/studios">Découvrir les studios</a>
+                <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                    <a class="button button-outline" href="/clients">Gérer les clients</a>
+                    <a class="button button-outline" href="/admin/equipements">Gérer les instruments</a>
+                <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
+                    <a class="button button-outline" href="/mon-compte">Mon profil</a>
+                <?php endif; ?>
                 <span class="account-label">
                     <?= htmlspecialchars($_SESSION['user']['name']) ?>
                     <span class="role-label"><?= htmlspecialchars($_SESSION['user']['role']) ?></span>
@@ -33,6 +40,7 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
             </div>
         <?php else: ?>
             <nav class="account-tools" aria-label="Compte">
+                <a class="button button-outline" href="/studios">Découvrir les studios</a>
                 <a class="button button-outline" href="/connexion">Connexion</a>
                 <a class="button" href="/inscription">Inscription</a>
             </nav>

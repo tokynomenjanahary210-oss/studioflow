@@ -5,6 +5,22 @@ require_once __DIR__ . '/../src/Database.php';
 
 class AuthController
 {
+    public static function csrfToken(): string
+    {
+        if (!isset($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    public static function validCsrfToken(mixed $token): bool
+    {
+        return is_string($token)
+            && isset($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
     public static function startSession(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -50,14 +66,11 @@ class AuthController
     public function register(): void
     {
         if (isset($_SESSION['user'])) {
-            Flight::redirect('/clients');
+            Flight::redirect($_SESSION['user']['role'] === 'administrateur' ? '/clients' : '/studios');
             return;
         }
 
-        $formData = [
-            'name' => '',
-            'email' => '',
-        ];
+        $formData = ['name' => '', 'artist_name' => '', 'email' => '', 'phone' => ''];
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -71,7 +84,10 @@ class AuthController
                 : '';
 
             if ($formData['name'] === '') {
-                $errors[] = 'Le nom est obligatoire.';
+                $errors[] = 'Ton nom de contact est obligatoire.';
+            }
+            if ($formData['artist_name'] === '') {
+                $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
             }
 
             if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
@@ -85,6 +101,12 @@ class AuthController
             }
 
             if ($errors === []) {
+                if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                    Flight::response()->status(403);
+                    require __DIR__ . '/../views/auth/forbidden.php';
+                    return;
+                }
+
                 $db = Database::get();
                 $statement = $db->prepare('SELECT id FROM user WHERE email = :email');
                 $statement->execute(['email' => $formData['email']]);
@@ -97,15 +119,39 @@ class AuthController
                         : PASSWORD_DEFAULT;
                     $passwordHash = password_hash($password, $algorithm);
 
-                    $statement = $db->prepare(
-                        'INSERT INTO user (name, email, password_hash)
-                         VALUES (:name, :email, :password_hash)'
-                    );
-                    $statement->execute([
-                        'name' => $formData['name'],
-                        'email' => $formData['email'],
-                        'password_hash' => $passwordHash,
-                    ]);
+                    try {
+                        $db->beginTransaction();
+                        $statement = $db->prepare(
+                            'INSERT INTO user (name, email, password_hash)
+                             VALUES (:name, :email, :password_hash)'
+                        );
+                        $statement->execute([
+                            'name' => $formData['name'],
+                            'email' => $formData['email'],
+                            'password_hash' => $passwordHash,
+                        ]);
+                        $userId = (int) $db->lastInsertId();
+                        $statement = $db->prepare(
+                            'INSERT INTO customer (user_id, name, contact_name, email, phone)
+                             VALUES (:user_id, :name, :contact_name, :email, :phone)'
+                        );
+                        $statement->execute([
+                            'user_id' => $userId,
+                            'name' => $formData['artist_name'],
+                            'contact_name' => $formData['name'],
+                            'email' => $formData['email'],
+                            'phone' => $formData['phone'] !== '' ? $formData['phone'] : null,
+                        ]);
+                        $db->commit();
+                    } catch (PDOException $exception) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        $errors[] = 'Le compte ou la fiche client n’a pas pu être créé.';
+                        Flight::response()->status(422);
+                        require __DIR__ . '/../views/auth/register.php';
+                        return;
+                    }
 
                     Flight::redirect('/connexion?inscription=ok');
                     return;
@@ -121,7 +167,7 @@ class AuthController
     public function login(): void
     {
         if (isset($_SESSION['user'])) {
-            Flight::redirect('/clients');
+            Flight::redirect($_SESSION['user']['role'] === 'administrateur' ? '/clients' : '/studios');
             return;
         }
 
@@ -150,7 +196,8 @@ class AuthController
                     'email' => $user['email'],
                     'role' => $user['role'],
                 ];
-                Flight::redirect('/clients?connexion=ok');
+                $destination = $user['role'] === 'administrateur' ? '/clients?connexion=ok' : '/studios?connexion=ok';
+                Flight::redirect($destination);
                 return;
             }
 
