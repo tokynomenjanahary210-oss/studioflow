@@ -33,6 +33,11 @@ require __DIR__ . '/../partials/page_start.php';
                 <?php else: ?>
                     <p>Les équipements détaillés seront indiqués par le studio.</p>
                 <?php endif; ?>
+                <?php if (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
+                    <a class="button" href="/reservations/nouvelle/<?= (int) $room['id'] ?>">Demander cette salle</a>
+                <?php elseif (!isset($_SESSION['user'])): ?>
+                    <a class="button" href="/inscription">Créer un compte pour réserver</a>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </div>

@@ -8,7 +8,13 @@ require __DIR__ . '/../partials/page_start.php';
     <p class="intro">Ces informations seront utilisées pour tes futures réservations.</p>
 
     <?php if ($customer === false): ?>
-        <p class="notice">Complète ton profil de groupe ou d’artiste pour le lier à ton compte.</p>
+        <p class="notice">
+            <?php if (($_GET['profil_requis'] ?? '') === '1'): ?>
+                Complète ce profil avant d’envoyer une demande de réservation.
+            <?php else: ?>
+                Complète ton profil de groupe ou d’artiste pour le lier à ton compte.
+            <?php endif; ?>
+        </p>
     <?php endif; ?>
     <?php if (($_GET['enregistre'] ?? '') === '1'): ?>
         <p class="notice" role="status">Ton profil a été enregistré.</p>

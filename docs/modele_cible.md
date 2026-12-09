@@ -10,7 +10,7 @@ pas remplacés par des valeurs inventées.
 erDiagram
     USER o|--o| CUSTOMER : "compte client facultatif"
     CUSTOMER ||--o{ ORDERS : "effectue"
-    USER o|--o{ ORDERS : "gestionnaire ou administrateur créateur"
+    USER o|--o{ ORDERS : "compte client ou équipe à l'origine"
     BUILDING ||--|{ ROOM : "contient"
     ROOM ||--o{ ROOM_EQUIPMENT : "dispose de"
     EQUIPMENT ||--o{ ROOM_EQUIPMENT : "est affecté à"
@@ -115,7 +115,7 @@ erDiagram
         int id PK
         int customer_id FK
         int room_id FK "nullable pour ancien historique"
-        int created_by_user_id FK "nullable pour réservation en ligne"
+        int user_id FK "compte à l'origine de la réservation"
         text starts_at "nullable pour ancien historique"
         text ends_at "nullable pour ancien historique"
         text origin
@@ -224,8 +224,9 @@ indiquer une seule de ces deux références.
 
 La migration devra être additive ou copier les anciennes lignes avant toute
 reconstruction SQLite. Elle devra être précédée d'une sauvegarde vérifiable.
-Le script `bin/init_db.php` recrée la base et ne fait pas partie de cette
-procédure.
+Le script `bin/init_db.php` recrée la base et les données de démonstration,
+puis applique les migrations. Ne pas l'utiliser sur une base contenant des
+données à conserver.
 
 ## Décisions à confirmer avant la migration
 

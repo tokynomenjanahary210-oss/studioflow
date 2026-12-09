@@ -12,7 +12,14 @@ require __DIR__ . '/partials/page_start.php';
     </p>
     <div class="actions">
         <a class="button" href="/studios">Découvrir les studios</a>
-        <a class="text-link" href="/inscription">Créer un compte client</a>
+        <?php if (!isset($_SESSION['user'])): ?>
+            <a class="text-link" href="/inscription">Créer un compte client</a>
+        <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
+            <a class="button button-outline" href="/reservations">Mes réservations</a>
+            <a class="text-link" href="/mon-compte">Mon profil</a>
+        <?php elseif (in_array(($_SESSION['user']['role'] ?? ''), ['gestionnaire', 'administrateur'], true)): ?>
+            <a class="button button-outline" href="/reservations">Ouvrir les réservations</a>
+        <?php endif; ?>
     </div>
     <svg class="landing-wave" viewBox="0 0 360 120" aria-hidden="true">
         <g fill="none" stroke="#2458C5" stroke-width="2">

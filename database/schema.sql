@@ -3,7 +3,7 @@
 -- est exécuté à chaque connexion (voir src/Database.php).
 PRAGMA foreign_keys = ON;
 
--- Comptes du personnel (suppression logique via deleted_at)
+-- Comptes utilisateurs et membres de l'équipe (suppression logique via deleted_at)
 CREATE TABLE user (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT    NOT NULL,
@@ -18,7 +18,6 @@ CREATE TABLE user (
 -- Clients : groupes ou artistes qui réservent
 CREATE TABLE customer (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER UNIQUE REFERENCES user(id) ON DELETE SET NULL,
     name         TEXT NOT NULL,
     contact_name TEXT,
     email        TEXT,

@@ -1,0 +1,75 @@
+<?php
+$isClient = $role === 'utilisateur';
+$pageTitle = $isClient ? 'Mes réservations' : 'Réservations du studio';
+$statusLabels = [
+    'en_attente' => 'En attente',
+    'confirmee' => 'Confirmée',
+    'terminee' => 'Terminée',
+    'annulee' => 'Annulée',
+];
+$originLabels = ['en_ligne' => 'En ligne', 'presentiel' => 'Sur place', 'telephone' => 'Téléphone'];
+require __DIR__ . '/../partials/page_start.php';
+?>
+<main class="content-card">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow"><?= $isClient ? 'ESPACE CLIENT' : ($role === 'gestionnaire' ? 'ESPACE GESTIONNAIRE' : 'ADMINISTRATION') ?></p>
+            <h1><?= $isClient ? 'Mes réservations' : 'Demandes de réservation' ?></h1>
+            <p class="intro"><?= $isClient ? 'Retrouve tes demandes et leur état.' : 'Consulte les demandes et confirme ou annule celles qui sont en attente.' ?></p>
+        </div>
+        <?php if ($isClient): ?>
+            <a class="button" href="/studios">Choisir une salle</a>
+        <?php else: ?>
+            <a class="button" href="/reservations/nouvelle">Créer une réservation</a>
+        <?php endif; ?>
+    </div>
+
+    <?php if (($_GET['created'] ?? '') === '1'): ?><p class="notice" role="status"><?= $isClient ? 'Ta demande a été envoyée au studio.' : 'La réservation a été enregistrée.' ?></p><?php endif; ?>
+    <?php if (($_GET['misajour'] ?? '') === '1'): ?><p class="notice" role="status">Le statut de la demande a été mis à jour.</p><?php endif; ?>
+    <?php if (($_GET['conflit'] ?? '') === '1'): ?><p class="notice" role="alert">Le créneau n’a pas pu être confirmé car la salle est déjà réservée.</p><?php endif; ?>
+    <?php if (($_GET['deja_traitee'] ?? '') === '1'): ?><p class="notice" role="status">Cette demande n’est plus en attente ou n’existe pas.</p><?php endif; ?>
+
+    <?php if ($reservations === []): ?>
+        <div class="empty-state">
+            <p class="eyebrow">AUCUNE RÉSERVATION</p>
+            <h2><?= $isClient ? 'Tu n’as pas encore de demande' : 'Aucune demande à afficher' ?></h2>
+            <?php if ($isClient): ?><p>Choisis une salle pour envoyer ta première demande.</p><a class="button" href="/studios">Découvrir les studios</a><?php endif; ?>
+        </div>
+    <?php else: ?>
+        <div class="reservation-list">
+            <?php foreach ($reservations as $reservation): ?>
+                <article class="reservation-card">
+                    <div>
+                        <p class="eyebrow">DEMANDE #<?= (int) $reservation['id'] ?></p>
+                        <h2><?= htmlspecialchars($reservation['building_code'] !== null ? 'Bâtiment ' . $reservation['building_code'] . ' · ' . $reservation['room_code'] : 'Réservation historique') ?></h2>
+                        <?php if (!$isClient): ?>
+                            <p>Client : <?= htmlspecialchars($reservation['customer_name']) ?></p>
+                            <?php if ($reservation['contact_name'] !== null): ?><p>Contact : <?= htmlspecialchars($reservation['contact_name']) ?><?= $reservation['phone'] ? ' · ' . htmlspecialchars($reservation['phone']) : '' ?></p><?php endif; ?>
+                        <?php endif; ?>
+                        <p>Horaire : <?= htmlspecialchars($reservation['starts_at'] ?? $reservation['session_date']) ?><?= $reservation['ends_at'] !== null ? ' – ' . htmlspecialchars($reservation['ends_at']) : '' ?></p>
+                        <?php if ($reservation['equipment_names'] !== null): ?><p>Instruments choisis : <?= htmlspecialchars($reservation['equipment_names']) ?></p><?php endif; ?>
+                        <p>Origine : <?= htmlspecialchars($originLabels[$reservation['origin']] ?? 'Historique') ?></p>
+                    </div>
+                    <div class="reservation-state">
+                        <span class="status-pill status-<?= htmlspecialchars($reservation['status']) ?>"><?= htmlspecialchars($statusLabels[$reservation['status']] ?? $reservation['status']) ?></span>
+                        <?php if (!$isClient && $reservation['status'] === 'en_attente'): ?>
+                            <div class="reservation-actions">
+                                <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/statut">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+                                    <input type="hidden" name="status" value="confirmee">
+                                    <button type="submit">Confirmer</button>
+                                </form>
+                                <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/statut">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+                                    <input type="hidden" name="status" value="annulee">
+                                    <button type="submit" class="button-danger">Annuler</button>
+                                </form>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</main>
+<?php require __DIR__ . '/../partials/page_end.php'; ?>
