@@ -39,13 +39,15 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                     <span class="role-label"><?= htmlspecialchars($_SESSION['user']['role']) ?></span>
                 </span>
                 <form method="post" action="/deconnexion">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                     <button class="button button-outline" type="submit">Se déconnecter</button>
                 </form>
             </div>
         <?php else: ?>
             <nav class="account-tools" aria-label="Compte">
                 <a class="button button-outline" href="/studios">Découvrir les studios</a>
-                <a class="button button-outline" href="/connexion">Connexion</a>
+                <a class="button button-outline" href="/connexion">Connexion client</a>
+                <a class="button" href="/connexion/equipe">Connexion administrateur / gestionnaire</a>
                 <a class="button" href="/inscription">Inscription</a>
             </nav>
         <?php endif; ?>

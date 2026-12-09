@@ -41,6 +41,7 @@ Flight::route('GET|POST /reservations/nouvelle/@roomId', [$reservationController
 Flight::route('POST /reservations/@id/statut', [$reservationController, 'updateStatus']);
 Flight::route('GET|POST /inscription', [$authController, 'register']);
 Flight::route('GET|POST /connexion', [$authController, 'login']);
+Flight::route('GET|POST /connexion/equipe', [$authController, 'staffLogin']);
 Flight::route('POST /deconnexion', [$authController, 'logout']);
 
 Flight::start();

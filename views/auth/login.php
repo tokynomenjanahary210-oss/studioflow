@@ -1,10 +1,10 @@
 <?php
-$pageTitle = 'Connexion';
+$pageTitle = $loginMode === 'staff' ? 'Connexion équipe' : 'Connexion client';
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card auth-card">
-    <p class="eyebrow">ESPACE STUDIOFLOW</p>
-    <h1>Connexion à StudioFlow</h1>
+    <p class="eyebrow"><?= $loginMode === 'staff' ? 'ESPACE ÉQUIPE' : 'ESPACE CLIENT' ?></p>
+    <h1><?= $loginMode === 'staff' ? 'Connexion administrateur ou gestionnaire' : 'Connexion client' ?></h1>
 
     <?php if (($_GET['besoin'] ?? '') === 'connexion'): ?>
         <p class="notice" role="status">Connecte-toi pour accéder à cette page.</p>
@@ -24,7 +24,8 @@ require __DIR__ . '/../partials/page_start.php';
         </div>
     <?php endif; ?>
 
-    <form method="post" action="/connexion">
+    <form method="post" action="<?= htmlspecialchars($loginAction) ?>">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
         <p>
             <label for="email">Adresse e-mail</label><br>
             <input id="email" name="email" type="email" required autocomplete="email"
@@ -37,6 +38,11 @@ require __DIR__ . '/../partials/page_start.php';
         <button class="button" type="submit">Se connecter</button>
     </form>
 
-    <p><a href="/inscription">Créer un compte</a></p>
+    <?php if ($loginMode === 'staff'): ?>
+        <p><a href="/connexion">Connexion client</a></p>
+    <?php else: ?>
+        <p><a href="/inscription">Créer un compte client</a></p>
+        <p><a href="/connexion/equipe">Connexion administrateur ou gestionnaire</a></p>
+    <?php endif; ?>
 </main>
 <?php require __DIR__ . '/../partials/page_end.php'; ?>

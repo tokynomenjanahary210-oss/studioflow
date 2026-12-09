@@ -25,6 +25,7 @@ require __DIR__ . '/../partials/page_start.php';
     </div>
 
     <?php if (($_GET['created'] ?? '') === '1'): ?><p class="notice" role="status"><?= $isClient ? 'Ta demande a été envoyée au studio.' : 'La réservation a été enregistrée.' ?></p><?php endif; ?>
+    <?php if (($_GET['connexion'] ?? '') === 'ok'): ?><p class="notice" role="status">Connexion équipe réussie.</p><?php endif; ?>
     <?php if (($_GET['misajour'] ?? '') === '1'): ?><p class="notice" role="status">Le statut de la demande a été mis à jour.</p><?php endif; ?>
     <?php if (($_GET['conflit'] ?? '') === '1'): ?><p class="notice" role="alert">Le créneau n’a pas pu être confirmé car la salle est déjà réservée.</p><?php endif; ?>
     <?php if (($_GET['deja_traitee'] ?? '') === '1'): ?><p class="notice" role="status">Cette demande n’est plus en attente ou n’existe pas.</p><?php endif; ?>

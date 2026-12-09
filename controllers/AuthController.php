@@ -166,8 +166,24 @@ class AuthController
 
     public function login(): void
     {
+        $this->handleLogin(false);
+    }
+
+    public function staffLogin(): void
+    {
+        $this->handleLogin(true);
+    }
+
+    private function handleLogin(bool $staffMode): void
+    {
+        $loginMode = $staffMode ? 'staff' : 'client';
+        $loginAction = $staffMode ? '/connexion/equipe' : '/connexion';
+
         if (isset($_SESSION['user'])) {
-            Flight::redirect($_SESSION['user']['role'] === 'administrateur' ? '/clients' : '/studios');
+            $destination = in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)
+                ? '/reservations'
+                : '/studios';
+            Flight::redirect($destination);
             return;
         }
 
@@ -175,6 +191,12 @@ class AuthController
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+
             $email = $_POST['email'] ?? '';
             $password = $_POST['password'] ?? '';
             $formData['email'] = is_string($email) ? trim($email) : '';
@@ -188,7 +210,13 @@ class AuthController
             $statement->execute(['email' => $formData['email']]);
             $user = $statement->fetch();
 
-            if ($user !== false && password_verify($password, $user['password_hash'])) {
+            $roleMatchesMode = $user !== false && (
+                $staffMode
+                    ? in_array($user['role'], ['gestionnaire', 'administrateur'], true)
+                    : $user['role'] === 'utilisateur'
+            );
+
+            if ($user !== false && $roleMatchesMode && password_verify($password, $user['password_hash'])) {
                 session_regenerate_id(true);
                 $_SESSION['user'] = [
                     'id' => (int) $user['id'],
@@ -196,13 +224,12 @@ class AuthController
                     'email' => $user['email'],
                     'role' => $user['role'],
                 ];
-                $destination = $user['role'] === 'administrateur' ? '/clients?connexion=ok' : '/studios?connexion=ok';
+                $destination = $staffMode ? '/reservations?connexion=ok' : '/studios?connexion=ok';
                 Flight::redirect($destination);
                 return;
             }
 
-            // Même message pour un compte absent et pour un mot de passe incorrect.
-            $errors[] = 'Adresse e-mail ou mot de passe incorrect.';
+            $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
             Flight::response()->status(422);
         }
 
@@ -211,8 +238,15 @@ class AuthController
 
     public function logout(): void
     {
+        if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
+            return;
+        }
+
+        $staffMode = in_array($_SESSION['user']['role'] ?? '', ['gestionnaire', 'administrateur'], true);
         unset($_SESSION['user']);
         session_regenerate_id(true);
-        Flight::redirect('/connexion?deconnexion=ok');
+        Flight::redirect($staffMode ? '/connexion/equipe?deconnexion=ok' : '/connexion?deconnexion=ok');
     }
 }
