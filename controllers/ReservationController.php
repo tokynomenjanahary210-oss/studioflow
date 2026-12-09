@@ -19,7 +19,11 @@ class ReservationController
                         o.price_per_hour, o.total_amount,
                         c.name AS customer_name, c.contact_name, c.phone,
                         r.code AS room_code, b.code AS building_code,
-                        GROUP_CONCAT(e.name, ", ") AS equipment_names
+                        GROUP_CONCAT(e.name, ", ") AS equipment_names,
+                        (SELECT GROUP_CONCAT(s.name, ", ") FROM order_service AS os
+                         JOIN service AS s ON s.id = os.service_id WHERE os.order_id = o.id) AS service_names,
+                        (SELECT SUM(os.total_price) FROM order_service AS os
+                         WHERE os.order_id = o.id) AS service_total
                  FROM orders AS o
                  JOIN customer AS c ON c.id = o.customer_id
                  LEFT JOIN room AS r ON r.id = o.room_id
@@ -37,7 +41,11 @@ class ReservationController
                         o.price_per_hour, o.total_amount,
                         c.name AS customer_name, c.contact_name, c.phone,
                         r.code AS room_code, b.code AS building_code,
-                        GROUP_CONCAT(e.name, ", ") AS equipment_names
+                        GROUP_CONCAT(e.name, ", ") AS equipment_names,
+                        (SELECT GROUP_CONCAT(s.name, ", ") FROM order_service AS os
+                         JOIN service AS s ON s.id = os.service_id WHERE os.order_id = o.id) AS service_names,
+                        (SELECT SUM(os.total_price) FROM order_service AS os
+                         WHERE os.order_id = o.id) AS service_total
                  FROM orders AS o
                  JOIN customer AS c ON c.id = o.customer_id
                  LEFT JOIN room AS r ON r.id = o.room_id
@@ -97,9 +105,11 @@ class ReservationController
         );
         $equipmentStatement->execute(['room_id' => $roomId]);
         $equipment = $equipmentStatement->fetchAll();
+        $services = $this->activeServices($db);
 
         $formData = ['starts_at' => '', 'duration_hours' => '1'];
         $selectedEquipment = [];
+        $selectedServices = [];
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -157,6 +167,26 @@ class ReservationController
                 }
             }
 
+            $postedServices = $_POST['services'] ?? [];
+            if (!is_array($postedServices)) {
+                $errors[] = 'La sélection des prestations est invalide.';
+                $postedServices = [];
+            }
+            foreach ($postedServices as $value) {
+                $serviceId = filter_var($value, FILTER_VALIDATE_INT);
+                if ($serviceId === false || $serviceId < 1 || isset($selectedServices[$serviceId])) {
+                    $errors[] = 'La sélection des prestations est invalide.';
+                    break;
+                }
+                $selectedServices[$serviceId] = true;
+            }
+            if ($errors === [] && $selectedServices !== []) {
+                $availableServiceIds = array_map(static fn (array $service): int => (int) $service['id'], $services);
+                if (array_diff(array_keys($selectedServices), $availableServiceIds) !== []) {
+                    $errors[] = 'Une prestation choisie n’est plus active.';
+                }
+            }
+
             if ($errors === []) {
                 $startValue = $startsAt->format('Y-m-d H:i:s');
                 $endValue = $endsAt->format('Y-m-d H:i:s');
@@ -169,7 +199,8 @@ class ReservationController
                         $startsAt->format('Y-m-d'),
                         $startValue,
                         $endValue,
-                        array_keys($selectedEquipment)
+                        array_keys($selectedEquipment),
+                        array_keys($selectedServices)
                     );
                     Flight::redirect('/reservations?created=1');
                     return;
@@ -178,6 +209,7 @@ class ReservationController
                         'room_unavailable' => 'Cette salle est bloquée pour l’horaire choisi.',
                         'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
                         'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
+                        'service_rate_unavailable' => 'Une prestation choisie n’a pas de tarif valide à cette date.',
                         default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
                     };
                 } catch (PDOException $exception) {
@@ -231,8 +263,10 @@ class ReservationController
             'duration_hours' => '1',
         ];
         $room = false;
+        $services = $this->activeServices($db);
         $errors = [];
         $selectedEquipment = [];
+        $selectedServices = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             foreach ($formData as $field => $default) {
@@ -332,6 +366,26 @@ class ReservationController
                 }
             }
 
+            $postedServices = $_POST['services'] ?? [];
+            if (!is_array($postedServices)) {
+                $errors[] = 'La sélection des prestations est invalide.';
+                $postedServices = [];
+            }
+            foreach ($postedServices as $value) {
+                $serviceId = filter_var($value, FILTER_VALIDATE_INT);
+                if ($serviceId === false || $serviceId < 1 || isset($selectedServices[$serviceId])) {
+                    $errors[] = 'La sélection des prestations est invalide.';
+                    break;
+                }
+                $selectedServices[$serviceId] = true;
+            }
+            if ($errors === [] && $selectedServices !== []) {
+                $availableServiceIds = array_map(static fn (array $service): int => (int) $service['id'], $services);
+                if (array_diff(array_keys($selectedServices), $availableServiceIds) !== []) {
+                    $errors[] = 'Une prestation choisie n’est plus active.';
+                }
+            }
+
             if ($errors === []) {
                 try {
                     $this->persistReservation(
@@ -342,7 +396,8 @@ class ReservationController
                         $startsAt->format('Y-m-d'),
                         $startsAt->format('Y-m-d H:i:s'),
                         $endsAt->format('Y-m-d H:i:s'),
-                        array_keys($selectedEquipment)
+                        array_keys($selectedEquipment),
+                        array_keys($selectedServices)
                     );
                     Flight::redirect('/reservations?created=1');
                     return;
@@ -351,6 +406,7 @@ class ReservationController
                         'room_unavailable' => 'Cette salle est bloquée pour l’horaire choisi.',
                         'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
                         'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
+                        'service_rate_unavailable' => 'Une prestation choisie n’a pas de tarif valide à cette date.',
                         default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
                     };
                 } catch (PDOException $exception) {
@@ -399,6 +455,40 @@ class ReservationController
         }
 
         Flight::redirect('/reservations?misajour=1');
+    }
+
+    public function cancelOwn(string $id): void
+    {
+        if (!AuthController::requireRoles(['utilisateur'])) {
+            return;
+        }
+        if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
+            return;
+        }
+
+        $reservationId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($reservationId === false || $reservationId < 1) {
+            $this->notFound();
+            return;
+        }
+
+        $statement = Database::get()->prepare(
+            'UPDATE orders SET status = \'annulee\'
+             WHERE id = :id AND status = \'en_attente\' AND deleted_at IS NULL
+               AND customer_id IN (
+                   SELECT id FROM customer
+                   WHERE user_id = :user_id AND deleted_at IS NULL
+               )'
+        );
+        $statement->execute([
+            'id' => $reservationId,
+            'user_id' => (int) $_SESSION['user']['id'],
+        ]);
+        Flight::redirect($statement->rowCount() === 1
+            ? '/reservations?annulee=1'
+            : '/reservations?annulation_impossible=1');
     }
 
     public function availabilityBlocks(): void
@@ -551,7 +641,8 @@ class ReservationController
         string $sessionDate,
         string $startsAt,
         string $endsAt,
-        array $equipmentIds
+        array $equipmentIds,
+        array $serviceIds
     ): int {
         $db = Database::get();
         $transactionStarted = false;
@@ -605,7 +696,7 @@ class ReservationController
             $buildingRateId = null;
             $roomRateId = null;
             $pricePerHour = null;
-            $totalAmount = null;
+            $roomTotal = null;
             if ($roomRate !== false) {
                 $roomRateId = (int) $roomRate['id'];
                 $pricePerHour = (int) $roomRate['price'];
@@ -627,7 +718,56 @@ class ReservationController
                 if ($pricePerHour > 0 && $durationHours > intdiv(PHP_INT_MAX, $pricePerHour)) {
                     throw new DomainException('amount_overflow');
                 }
-                $totalAmount = $pricePerHour * $durationHours;
+                $roomTotal = $pricePerHour * $durationHours;
+            }
+
+            $serviceRecords = [];
+            $servicesTotal = 0;
+            $serviceRateStatement = $db->prepare(
+                'SELECT s.name, sr.id AS rate_id, sr.unit, sr.price
+                 FROM service AS s
+                 JOIN service_rate AS sr ON sr.service_id = s.id
+                 WHERE s.id = :service_id AND s.is_active = 1
+                   AND sr.valid_from <= :rate_date
+                   AND (sr.valid_to IS NULL OR sr.valid_to >= :rate_date)
+                 ORDER BY sr.valid_from DESC LIMIT 1'
+            );
+            foreach ($serviceIds as $serviceId) {
+                $serviceRateStatement->execute(['service_id' => $serviceId, 'rate_date' => $sessionDate]);
+                $serviceRate = $serviceRateStatement->fetch();
+                if ($serviceRate === false) {
+                    throw new DomainException('service_rate_unavailable');
+                }
+                $quantity = match ($serviceRate['unit']) {
+                    'heure' => $durationHours,
+                    'jour' => intdiv($durationHours - 1, 24) + 1,
+                    default => 1,
+                };
+                $unitPrice = (int) $serviceRate['price'];
+                if ($unitPrice > 0 && $quantity > intdiv(PHP_INT_MAX, $unitPrice)) {
+                    throw new DomainException('amount_overflow');
+                }
+                $serviceTotal = $unitPrice * $quantity;
+                if ($servicesTotal > PHP_INT_MAX - $serviceTotal) {
+                    throw new DomainException('amount_overflow');
+                }
+                $servicesTotal += $serviceTotal;
+                $serviceRecords[] = [
+                    'service_id' => (int) $serviceId,
+                    'rate_id' => (int) $serviceRate['rate_id'],
+                    'unit' => $serviceRate['unit'],
+                    'quantity' => $quantity,
+                    'unit_price' => $unitPrice,
+                    'total_price' => $serviceTotal,
+                ];
+            }
+
+            $totalAmount = null;
+            if ($roomTotal !== null) {
+                if ($roomTotal > PHP_INT_MAX - $servicesTotal) {
+                    throw new DomainException('amount_overflow');
+                }
+                $totalAmount = $roomTotal + $servicesTotal;
             }
 
             $insert = $db->prepare(
@@ -661,6 +801,24 @@ class ReservationController
                 }
             }
 
+            if ($serviceRecords !== []) {
+                $addService = $db->prepare(
+                    'INSERT INTO order_service (order_id, service_id, service_rate_id, quantity, unit, unit_price, total_price)
+                     VALUES (:order_id, :service_id, :rate_id, :quantity, :unit, :unit_price, :total_price)'
+                );
+                foreach ($serviceRecords as $serviceRecord) {
+                    $addService->execute([
+                        'order_id' => $reservationId,
+                        'service_id' => $serviceRecord['service_id'],
+                        'rate_id' => $serviceRecord['rate_id'],
+                        'quantity' => $serviceRecord['quantity'],
+                        'unit' => $serviceRecord['unit'],
+                        'unit_price' => $serviceRecord['unit_price'],
+                        'total_price' => $serviceRecord['total_price'],
+                    ]);
+                }
+            }
+
             $db->exec('COMMIT');
             return $reservationId;
         } catch (Throwable $exception) {
@@ -675,5 +833,14 @@ class ReservationController
     {
         Flight::response()->status(404);
         require __DIR__ . '/../views/studios/not_found.php';
+    }
+
+    private function activeServices(PDO $db): array
+    {
+        return $db->query(
+            'SELECT s.id, s.name, s.description, c.name AS category_name
+             FROM service AS s JOIN category AS c ON c.id = s.category_id
+             WHERE s.is_active = 1 ORDER BY c.name, s.name'
+        )->fetchAll();
     }
 }

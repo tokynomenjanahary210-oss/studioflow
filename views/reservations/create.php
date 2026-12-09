@@ -106,6 +106,22 @@ $selectedRoomId = $staffMode ? (string) $formData['room_id'] : (string) $room['i
             </fieldset>
         <?php endif; ?>
 
+        <fieldset class="equipment-options">
+            <legend>Prestations facultatives</legend>
+            <?php if ($services === []): ?>
+                <p>Aucune prestation n’est proposée pour le moment. Tu peux continuer sans en choisir.</p>
+            <?php else: ?>
+                <p>Choisis uniquement les prestations dont tu as besoin. Leur tarif dépend de la date et de leur unité.</p>
+                <?php foreach ($services as $service): ?>
+                    <label class="equipment-option">
+                        <input type="checkbox" name="services[]" value="<?= (int) $service['id'] ?>" <?= isset($selectedServices[(int) $service['id']]) ? 'checked' : '' ?>>
+                        <?= htmlspecialchars($service['category_name']) ?> · <?= htmlspecialchars($service['name']) ?>
+                        <?php if ($service['description'] !== null && $service['description'] !== ''): ?><span>· <?= htmlspecialchars($service['description']) ?></span><?php endif; ?>
+                    </label>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </fieldset>
+
         <div class="actions">
             <button type="submit"><?= $staffMode ? 'Enregistrer la réservation' : 'Envoyer ma demande' ?></button>
             <?php if ($staffMode): ?>

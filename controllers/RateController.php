@@ -17,6 +17,21 @@ class RateController
             return;
         }
 
+        $postedServices = $_GET['services'] ?? [];
+        if (!is_array($postedServices)) {
+            $this->sendJson(['error' => 'La sélection des prestations est invalide.'], 400);
+            return;
+        }
+        $selectedServices = [];
+        foreach ($postedServices as $value) {
+            $serviceId = filter_var($value, FILTER_VALIDATE_INT);
+            if ($serviceId === false || $serviceId < 1 || isset($selectedServices[$serviceId])) {
+                $this->sendJson(['error' => 'La sélection des prestations est invalide.'], 400);
+                return;
+            }
+            $selectedServices[$serviceId] = true;
+        }
+
         $db = Database::get();
         $roomStatement = $db->prepare(
             'SELECT building_id FROM room WHERE id = :id AND is_active = 1'
@@ -47,21 +62,70 @@ class RateController
             $price = $buildingRate->fetchColumn();
         }
 
-        if ($price === false) {
-            $this->sendJson(['configured' => false]);
-            return;
+        $roomTotal = null;
+        if ($price !== false) {
+            $price = (int) $price;
+            if ($price > 0 && $durationHours > intdiv(PHP_INT_MAX, $price)) {
+                $this->sendJson(['error' => 'Le montant dépasse la limite autorisée.'], 400);
+                return;
+            }
+            $roomTotal = $price * $durationHours;
         }
 
-        $price = (int) $price;
-        if ($price > 0 && $durationHours > intdiv(PHP_INT_MAX, $price)) {
-            $this->sendJson(['error' => 'Le montant dépasse la limite autorisée.'], 400);
-            return;
+        $serviceLines = [];
+        $servicesTotal = 0;
+        $serviceRate = $db->prepare(
+            'SELECT s.name, sr.unit, sr.price FROM service AS s
+             JOIN service_rate AS sr ON sr.service_id = s.id
+             WHERE s.id = :id AND s.is_active = 1 AND sr.valid_from <= :rate_date
+               AND (sr.valid_to IS NULL OR sr.valid_to >= :rate_date)
+             ORDER BY sr.valid_from DESC LIMIT 1'
+        );
+        foreach (array_keys($selectedServices) as $serviceId) {
+            $serviceRate->execute(['id' => $serviceId, 'rate_date' => $date]);
+            $rate = $serviceRate->fetch();
+            if ($rate === false) {
+                $this->sendJson(['error' => 'Une prestation choisie n’a pas de tarif valide à cette date.'], 422);
+                return;
+            }
+            $quantity = match ($rate['unit']) {
+                'heure' => $durationHours,
+                'jour' => intdiv($durationHours - 1, 24) + 1,
+                default => 1,
+            };
+            $unitPrice = (int) $rate['price'];
+            if ($unitPrice > 0 && $quantity > intdiv(PHP_INT_MAX, $unitPrice)) {
+                $this->sendJson(['error' => 'Le montant dépasse la limite autorisée.'], 400);
+                return;
+            }
+            $lineTotal = $unitPrice * $quantity;
+            if ($servicesTotal > PHP_INT_MAX - $lineTotal) {
+                $this->sendJson(['error' => 'Le montant dépasse la limite autorisée.'], 400);
+                return;
+            }
+            $servicesTotal += $lineTotal;
+            $serviceLines[] = [
+                'name' => $rate['name'], 'unit' => $rate['unit'],
+                'quantity' => $quantity, 'unit_price' => $unitPrice, 'total' => $lineTotal,
+            ];
+        }
+
+        $total = null;
+        if ($roomTotal !== null) {
+            if ($roomTotal > PHP_INT_MAX - $servicesTotal) {
+                $this->sendJson(['error' => 'Le montant dépasse la limite autorisée.'], 400);
+                return;
+            }
+            $total = $roomTotal + $servicesTotal;
         }
         $this->sendJson([
-            'configured' => true,
-            'price_per_hour' => $price,
+            'configured' => $roomTotal !== null,
+            'price_per_hour' => $price === false ? null : (int) $price,
             'hours' => $durationHours,
-            'total_amount' => $price * $durationHours,
+            'room_total' => $roomTotal,
+            'services' => $serviceLines,
+            'services_total' => $servicesTotal,
+            'total_amount' => $total,
         ]);
     }
 

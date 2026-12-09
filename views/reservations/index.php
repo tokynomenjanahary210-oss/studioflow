@@ -27,6 +27,8 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if (($_GET['created'] ?? '') === '1'): ?><p class="notice" role="status"><?= $isClient ? 'Ta demande a été envoyée au studio.' : 'La réservation a été enregistrée.' ?></p><?php endif; ?>
     <?php if (($_GET['connexion'] ?? '') === 'ok'): ?><p class="notice" role="status">Connexion équipe réussie.</p><?php endif; ?>
     <?php if (($_GET['misajour'] ?? '') === '1'): ?><p class="notice" role="status">Le statut de la demande a été mis à jour.</p><?php endif; ?>
+    <?php if (($_GET['annulee'] ?? '') === '1'): ?><p class="notice" role="status">Ta demande a été annulée.</p><?php endif; ?>
+    <?php if (($_GET['annulation_impossible'] ?? '') === '1'): ?><p class="notice" role="alert">Cette demande ne t’appartient pas ou elle n’est plus en attente.</p><?php endif; ?>
     <?php if (($_GET['conflit'] ?? '') === '1'): ?><p class="notice" role="alert">Le créneau n’a pas pu être confirmé car la salle est déjà réservée.</p><?php endif; ?>
     <?php if (($_GET['deja_traitee'] ?? '') === '1'): ?><p class="notice" role="status">Cette demande n’est plus en attente ou n’existe pas.</p><?php endif; ?>
 
@@ -50,6 +52,7 @@ require __DIR__ . '/../partials/page_start.php';
                         <p>Horaire : <?= htmlspecialchars($reservation['starts_at'] ?? $reservation['session_date']) ?><?= $reservation['ends_at'] !== null ? ' – ' . htmlspecialchars($reservation['ends_at']) : '' ?></p>
                         <?php if ($reservation['starts_at'] !== null && $reservation['ends_at'] !== null): ?>
                             <?php
+                            $durationHours = null;
                             $timeZone = new DateTimeZone('Indian/Antananarivo');
                             $bookingStart = new DateTimeImmutable($reservation['starts_at'], $timeZone);
                             $bookingEnd = new DateTimeImmutable($reservation['ends_at'], $timeZone);
@@ -57,12 +60,15 @@ require __DIR__ . '/../partials/page_start.php';
                             ?>
                             <p>Durée : <?= $durationHours ?> h</p>
                         <?php endif; ?>
-                        <?php if ($reservation['total_amount'] !== null): ?>
-                            <p>Tarif enregistré : <?= number_format((int) $reservation['price_per_hour'], 0, ',', ' ') ?> Ar/h · total <?= number_format((int) $reservation['total_amount'], 0, ',', ' ') ?> Ar</p>
+                        <?php if ($reservation['price_per_hour'] !== null && $reservation['total_amount'] !== null): ?>
+                            <?php $roomSubtotal = (int) $reservation['total_amount'] - (int) ($reservation['service_total'] ?? 0); ?>
+                            <p>Salle : <?= number_format((int) $reservation['price_per_hour'], 0, ',', ' ') ?> Ar/h<?= $durationHours !== null ? ' × ' . $durationHours . ' h' : '' ?> · <?= number_format($roomSubtotal, 0, ',', ' ') ?> Ar</p>
                         <?php elseif ($reservation['room_id'] ?? null): ?>
-                            <p>Tarif non configuré au moment de la demande.</p>
+                            <p>Tarif de la salle non configuré au moment de la demande.</p>
                         <?php endif; ?>
                         <?php if ($reservation['equipment_names'] !== null): ?><p>Instruments choisis : <?= htmlspecialchars($reservation['equipment_names']) ?></p><?php endif; ?>
+                        <?php if ($reservation['service_names'] !== null): ?><p>Prestations choisies : <?= htmlspecialchars($reservation['service_names']) ?></p><p>Total des prestations : <?= number_format((int) $reservation['service_total'], 0, ',', ' ') ?> Ar</p><?php endif; ?>
+                        <?php if ($reservation['total_amount'] !== null): ?><p><strong>Total enregistré : <?= number_format((int) $reservation['total_amount'], 0, ',', ' ') ?> Ar</strong></p><?php endif; ?>
                         <p>Origine : <?= htmlspecialchars($originLabels[$reservation['origin']] ?? 'Historique') ?></p>
                     </div>
                     <div class="reservation-state">
@@ -74,12 +80,17 @@ require __DIR__ . '/../partials/page_start.php';
                                     <input type="hidden" name="status" value="confirmee">
                                     <button type="submit">Confirmer</button>
                                 </form>
-                                <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/statut">
+                                <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/statut" data-confirm="Annuler cette réservation ?">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                                     <input type="hidden" name="status" value="annulee">
                                     <button type="submit" class="button-danger">Annuler</button>
                                 </form>
                             </div>
+                        <?php elseif ($isClient && $reservation['status'] === 'en_attente'): ?>
+                            <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/annuler" data-confirm="Annuler cette demande de réservation ?">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+                                <button type="submit" class="button-danger">Annuler ma demande</button>
+                            </form>
                         <?php endif; ?>
                     </div>
                 </article>

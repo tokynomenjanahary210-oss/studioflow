@@ -30,6 +30,7 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                     <a class="button button-outline" href="/clients">Gérer les clients</a>
                     <a class="button button-outline" href="/admin/equipements">Gérer les instruments</a>
                     <a class="button button-outline" href="/admin/tarifs">Gérer les tarifs</a>
+                    <a class="button button-outline" href="/admin/prestations">Gérer les prestations</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
                     <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Mes réservations</a>

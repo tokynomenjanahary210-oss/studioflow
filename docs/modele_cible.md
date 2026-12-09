@@ -21,8 +21,9 @@ erDiagram
     BUILDING_FEATURE ||--o{ BUILDING_FEATURE_LINK : "caractérise"
     BUILDING ||--o{ BUILDING_FEATURE_LINK : "possède"
     ROOM ||--o{ ORDERS : "est réservée dans"
-    ORDERS ||--o{ ORDER_LINE : "ajoute des prestations"
-    SERVICE ||--o{ ORDER_LINE : "est sélectionnée"
+    ORDERS ||--o{ ORDER_LINE : "lignes de l'historique existant"
+    ORDERS ||--o{ ORDER_SERVICE : "ajoute des prestations"
+    SERVICE ||--o{ ORDER_SERVICE : "est sélectionnée"
     ORDERS ||--o{ ORDER_EQUIPMENT : "sélectionne des instruments"
     EQUIPMENT ||--o{ ORDER_EQUIPMENT : "est sélectionné"
     ROOM ||--o{ AVAILABILITY_BLOCK : "peut être indisponible"
@@ -86,6 +87,7 @@ erDiagram
         int category_id FK
         text name
         text description
+        int is_active
     }
     SERVICE_RATE {
         int id PK
@@ -94,6 +96,15 @@ erDiagram
         int price
         text valid_from
         text valid_to
+    }
+    ORDER_SERVICE {
+        int order_id PK, FK
+        int service_id PK, FK
+        int service_rate_id FK
+        int quantity
+        text unit
+        int unit_price
+        int total_price
     }
     ROOM {
         int id PK
@@ -128,8 +139,7 @@ erDiagram
     ORDER_LINE {
         int id PK
         int order_id FK
-        int legacy_product_id FK "anciennes lignes seulement"
-        int service_id FK "nouvelles prestations"
+        int product_id FK "lignes historiques existantes"
         int quantity
         int unit_price
     }
