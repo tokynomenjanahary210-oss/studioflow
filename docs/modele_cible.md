@@ -120,6 +120,10 @@ erDiagram
         text ends_at "nullable pour ancien historique"
         text origin
         text status
+        int building_rate_id FK "nullable si tarif salle prioritaire"
+        int room_rate_id FK "nullable si tarif bâtiment par défaut"
+        int price_per_hour "copie du tarif appliqué"
+        int total_amount "copie du total au moment de la demande"
     }
     ORDER_LINE {
         int id PK
@@ -173,8 +177,9 @@ erDiagram
   clients, les salles, les prestations ou les tarifs.
 - Un administrateur configure les bâtiments, salles, équipements, prestations
   et tarifs. Aucun prix n'est présélectionné tant qu'il n'a pas été configuré.
-- Chaque réservation nouvelle doit avoir une salle, une période de début et de
-  fin, une origine (`en_ligne`, `presentiel` ou `telephone`) et un client.
+- Chaque réservation nouvelle doit avoir une salle, une heure de début, une
+  durée en nombre entier d'heures (au moins 1), une heure de fin calculée, une
+  origine (`en_ligne`, `presentiel` ou `telephone`) et un client.
 - Les nouveaux statuts de réservation distinguent attente, confirmation, refus,
   fin et annulation. Une réponse à une proposition (`acceptee` ou `refusee`)
   reste un statut de proposition, pas un statut de réservation.
@@ -187,6 +192,10 @@ erDiagram
 - Les prestations supplémentaires restent séparées de la salle et sont
   enregistrées dans les lignes de réservation avec leur prix au moment de la
   réservation.
+- Le tarif d'une salle remplace le tarif par défaut de son bâtiment pendant sa
+  période de validité. Le prix horaire et le total calculé sont copiés dans la
+  réservation afin qu'une modification ultérieure du tarif ne change pas son
+  historique.
 - Une proposition de modification conserve ses propres salle, période et
   prestations et instruments. Elle ne change la réservation initiale que si le
   client l'accepte.

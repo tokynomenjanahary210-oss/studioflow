@@ -15,7 +15,8 @@ class ReservationController
         $db = Database::get();
         if ($role === 'utilisateur') {
             $statement = $db->prepare(
-                'SELECT o.id, o.status, o.starts_at, o.ends_at, o.session_date, o.origin,
+                'SELECT o.id, o.room_id, o.status, o.starts_at, o.ends_at, o.session_date, o.origin,
+                        o.price_per_hour, o.total_amount,
                         c.name AS customer_name, c.contact_name, c.phone,
                         r.code AS room_code, b.code AS building_code,
                         GROUP_CONCAT(e.name, ", ") AS equipment_names
@@ -32,7 +33,8 @@ class ReservationController
             $statement->execute(['user_id' => (int) $_SESSION['user']['id']]);
         } else {
             $statement = $db->query(
-                'SELECT o.id, o.status, o.starts_at, o.ends_at, o.session_date, o.origin,
+                'SELECT o.id, o.room_id, o.status, o.starts_at, o.ends_at, o.session_date, o.origin,
+                        o.price_per_hour, o.total_amount,
                         c.name AS customer_name, c.contact_name, c.phone,
                         r.code AS room_code, b.code AS building_code,
                         GROUP_CONCAT(e.name, ", ") AS equipment_names
@@ -96,7 +98,7 @@ class ReservationController
         $equipmentStatement->execute(['room_id' => $roomId]);
         $equipment = $equipmentStatement->fetchAll();
 
-        $formData = ['starts_at' => '', 'ends_at' => ''];
+        $formData = ['starts_at' => '', 'duration_hours' => '1'];
         $selectedEquipment = [];
         $errors = [];
 
@@ -114,16 +116,24 @@ class ReservationController
 
             $timezone = new DateTimeZone('Indian/Antananarivo');
             $startsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['starts_at'], $timezone);
-            $endsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['ends_at'], $timezone);
             $startValid = $startsAt !== false && $startsAt->format('Y-m-d\\TH:i') === $formData['starts_at'];
-            $endValid = $endsAt !== false && $endsAt->format('Y-m-d\\TH:i') === $formData['ends_at'];
+            $durationHours = filter_var($formData['duration_hours'], FILTER_VALIDATE_INT);
 
-            if (!$startValid || !$endValid) {
-                $errors[] = 'Indique une date et une heure de début et de fin valides.';
-            } elseif ($endsAt <= $startsAt) {
-                $errors[] = 'La fin de la réservation doit être après son début.';
+            if (!$startValid) {
+                $errors[] = 'Indique une date et une heure de début valides.';
             } elseif ($startsAt <= new DateTimeImmutable('now', $timezone)) {
                 $errors[] = 'Choisis un horaire futur.';
+            }
+            if ($durationHours === false || $durationHours < 1) {
+                $errors[] = 'La durée doit être un nombre entier d’heures supérieur ou égal à 1.';
+            }
+            $endsAt = null;
+            if ($startValid && $durationHours !== false && $durationHours >= 1) {
+                try {
+                    $endsAt = $startsAt->add(new DateInterval('PT' . $durationHours . 'H'));
+                } catch (Throwable $exception) {
+                    $errors[] = 'Cette durée est trop grande.';
+                }
             }
 
             $postedEquipment = $_POST['equipment'] ?? [];
@@ -164,9 +174,12 @@ class ReservationController
                     Flight::redirect('/reservations?created=1');
                     return;
                 } catch (DomainException $exception) {
-                    $errors[] = $exception->getMessage() === 'room_unavailable'
-                        ? 'Cette salle est bloquée pour l’horaire choisi.'
-                        : 'Cette salle est déjà réservée à tout ou partie de cet horaire.';
+                    $errors[] = match ($exception->getMessage()) {
+                        'room_unavailable' => 'Cette salle est bloquée pour l’horaire choisi.',
+                        'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
+                        'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
+                        default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
+                    };
                 } catch (PDOException $exception) {
                     $errors[] = 'La réservation n’a pas pu être enregistrée. Vérifie la disponibilité de la salle.';
                 }
@@ -215,7 +228,7 @@ class ReservationController
             'customer_id' => '',
             'origin' => 'presentiel',
             'starts_at' => '',
-            'ends_at' => '',
+            'duration_hours' => '1',
         ];
         $room = false;
         $errors = [];
@@ -260,15 +273,23 @@ class ReservationController
 
             $timezone = new DateTimeZone('Indian/Antananarivo');
             $startsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['starts_at'], $timezone);
-            $endsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['ends_at'], $timezone);
             $startValid = $startsAt !== false && $startsAt->format('Y-m-d\\TH:i') === $formData['starts_at'];
-            $endValid = $endsAt !== false && $endsAt->format('Y-m-d\\TH:i') === $formData['ends_at'];
-            if (!$startValid || !$endValid) {
-                $errors[] = 'Indique une date et une heure de début et de fin valides.';
-            } elseif ($endsAt <= $startsAt) {
-                $errors[] = 'La fin doit être après le début.';
+            $durationHours = filter_var($formData['duration_hours'], FILTER_VALIDATE_INT);
+            if (!$startValid) {
+                $errors[] = 'Indique une date et une heure de début valides.';
             } elseif ($startsAt <= new DateTimeImmutable('now', $timezone)) {
                 $errors[] = 'Choisis un horaire futur.';
+            }
+            if ($durationHours === false || $durationHours < 1) {
+                $errors[] = 'La durée doit être un nombre entier d’heures supérieur ou égal à 1.';
+            }
+            $endsAt = null;
+            if ($startValid && $durationHours !== false && $durationHours >= 1) {
+                try {
+                    $endsAt = $startsAt->add(new DateInterval('PT' . $durationHours . 'H'));
+                } catch (Throwable $exception) {
+                    $errors[] = 'Cette durée est trop grande.';
+                }
             }
 
             $postedEquipment = $_POST['equipment'] ?? [];
@@ -326,9 +347,12 @@ class ReservationController
                     Flight::redirect('/reservations?created=1');
                     return;
                 } catch (DomainException $exception) {
-                    $errors[] = $exception->getMessage() === 'room_unavailable'
-                        ? 'Cette salle est bloquée pour l’horaire choisi.'
-                        : 'Cette salle est déjà réservée à tout ou partie de cet horaire.';
+                    $errors[] = match ($exception->getMessage()) {
+                        'room_unavailable' => 'Cette salle est bloquée pour l’horaire choisi.',
+                        'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
+                        'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
+                        default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
+                    };
                 } catch (PDOException $exception) {
                     $errors[] = 'La réservation n’a pas pu être enregistrée. Vérifie les informations et la disponibilité.';
                 }
@@ -377,6 +401,148 @@ class ReservationController
         Flight::redirect('/reservations?misajour=1');
     }
 
+    public function availabilityBlocks(): void
+    {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
+            return;
+        }
+
+        $db = Database::get();
+        $rooms = $db->query(
+            'SELECT r.id, r.code, b.code AS building_code
+             FROM room AS r JOIN building AS b ON b.id = r.building_id
+             WHERE r.is_active = 1 AND b.is_active = 1 ORDER BY b.code, r.code'
+        )->fetchAll();
+        $formData = ['room_id' => '', 'starts_at' => '', 'ends_at' => '', 'reason' => ''];
+        $errors = [];
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            foreach ($formData as $field => $default) {
+                $value = $_POST[$field] ?? '';
+                $formData[$field] = is_string($value) ? trim($value) : $default;
+            }
+            if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+
+            $roomId = filter_var($formData['room_id'], FILTER_VALIDATE_INT);
+            $roomIds = array_map(static fn (array $room): int => (int) $room['id'], $rooms);
+            if ($roomId === false || !in_array($roomId, $roomIds, true)) {
+                $errors[] = 'Choisis une salle disponible.';
+            }
+            if (strlen($formData['reason']) > 400) {
+                $errors[] = 'Le motif ne doit pas dépasser 400 caractères.';
+            }
+
+            $timezone = new DateTimeZone('Indian/Antananarivo');
+            $startsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['starts_at'], $timezone);
+            $endsAt = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $formData['ends_at'], $timezone);
+            $startValid = $startsAt !== false && $startsAt->format('Y-m-d\\TH:i') === $formData['starts_at'];
+            $endValid = $endsAt !== false && $endsAt->format('Y-m-d\\TH:i') === $formData['ends_at'];
+            if (!$startValid || !$endValid) {
+                $errors[] = 'Indique une date et une heure valides.';
+            } elseif ($endsAt <= $startsAt) {
+                $errors[] = 'La fin doit être après le début.';
+            } elseif ($startsAt <= new DateTimeImmutable('now', $timezone)) {
+                $errors[] = 'Choisis un horaire futur.';
+            }
+
+            if ($errors === []) {
+                $startValue = $startsAt->format('Y-m-d H:i:s');
+                $endValue = $endsAt->format('Y-m-d H:i:s');
+                $transactionStarted = false;
+                try {
+                    $db->exec('BEGIN IMMEDIATE');
+                    $transactionStarted = true;
+
+                    $booking = $db->prepare(
+                        'SELECT 1 FROM orders
+                         WHERE room_id = :room_id AND deleted_at IS NULL AND status <> \'annulee\'
+                           AND :starts_at < ends_at AND :ends_at > starts_at LIMIT 1'
+                    );
+                    $booking->execute(['room_id' => $roomId, 'starts_at' => $startValue, 'ends_at' => $endValue]);
+                    if ($booking->fetchColumn() !== false) {
+                        throw new DomainException('booking_conflict');
+                    }
+
+                    $existingBlock = $db->prepare(
+                        'SELECT 1 FROM availability_block
+                         WHERE room_id = :room_id AND :starts_at < ends_at AND :ends_at > starts_at LIMIT 1'
+                    );
+                    $existingBlock->execute(['room_id' => $roomId, 'starts_at' => $startValue, 'ends_at' => $endValue]);
+                    if ($existingBlock->fetchColumn() !== false) {
+                        throw new DomainException('block_conflict');
+                    }
+
+                    $insert = $db->prepare(
+                        'INSERT INTO availability_block (room_id, starts_at, ends_at, reason)
+                         VALUES (:room_id, :starts_at, :ends_at, :reason)'
+                    );
+                    $insert->execute([
+                        'room_id' => $roomId,
+                        'starts_at' => $startValue,
+                        'ends_at' => $endValue,
+                        'reason' => $formData['reason'] !== '' ? $formData['reason'] : null,
+                    ]);
+                    $db->exec('COMMIT');
+                    $transactionStarted = false;
+                    Flight::redirect('/reservations/indisponibilites?created=1');
+                    return;
+                } catch (DomainException $exception) {
+                    if ($transactionStarted) {
+                        $db->exec('ROLLBACK');
+                    }
+                    $errors[] = $exception->getMessage() === 'booking_conflict'
+                        ? 'Une réservation existe déjà sur cette période ; elle ne peut pas être bloquée.'
+                        : 'Une indisponibilité existe déjà sur une partie de cette période.';
+                } catch (PDOException $exception) {
+                    if ($transactionStarted) {
+                        $db->exec('ROLLBACK');
+                    }
+                    $errors[] = 'L’indisponibilité n’a pas pu être enregistrée.';
+                }
+            }
+
+            if ($errors !== []) {
+                Flight::response()->status(422);
+            }
+        }
+
+        $blocks = $db->query(
+            'SELECT ab.id, ab.starts_at, ab.ends_at, ab.reason,
+                    r.code AS room_code, b.code AS building_code
+             FROM availability_block AS ab
+             JOIN room AS r ON r.id = ab.room_id
+             JOIN building AS b ON b.id = r.building_id
+             WHERE r.is_active = 1 AND b.is_active = 1
+             ORDER BY ab.starts_at, b.code, r.code'
+        )->fetchAll();
+        require __DIR__ . '/../views/reservations/availability.php';
+    }
+
+    public function deleteAvailabilityBlock(string $id): void
+    {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
+            return;
+        }
+        if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
+            return;
+        }
+
+        $blockId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($blockId === false || $blockId < 1) {
+            $this->notFound();
+            return;
+        }
+        $statement = Database::get()->prepare('DELETE FROM availability_block WHERE id = :id');
+        $statement->execute(['id' => $blockId]);
+        Flight::redirect('/reservations/indisponibilites?deleted=1');
+    }
+
     private function persistReservation(
         int $roomId,
         int $customerId,
@@ -412,9 +578,63 @@ class ReservationController
                 throw new DomainException('room_unavailable');
             }
 
+            $roomBuilding = $db->prepare('SELECT building_id FROM room WHERE id = :id');
+            $roomBuilding->execute(['id' => $roomId]);
+            $buildingId = $roomBuilding->fetchColumn();
+            if ($buildingId === false) {
+                throw new DomainException('room_unavailable');
+            }
+
+            $bookingStart = new DateTimeImmutable($startsAt, new DateTimeZone('Indian/Antananarivo'));
+            $bookingEnd = new DateTimeImmutable($endsAt, new DateTimeZone('Indian/Antananarivo'));
+            $durationSeconds = $bookingEnd->getTimestamp() - $bookingStart->getTimestamp();
+            if ($durationSeconds < 3600 || $durationSeconds % 3600 !== 0) {
+                throw new DomainException('invalid_booking_duration');
+            }
+            $durationHours = intdiv($durationSeconds, 3600);
+
+            $roomRateStatement = $db->prepare(
+                'SELECT id, price FROM room_rate
+                 WHERE room_id = :room_id AND valid_from <= :rate_date
+                   AND (valid_to IS NULL OR valid_to >= :rate_date)
+                 ORDER BY valid_from DESC LIMIT 1'
+            );
+            $roomRateStatement->execute(['room_id' => $roomId, 'rate_date' => $sessionDate]);
+            $roomRate = $roomRateStatement->fetch();
+
+            $buildingRateId = null;
+            $roomRateId = null;
+            $pricePerHour = null;
+            $totalAmount = null;
+            if ($roomRate !== false) {
+                $roomRateId = (int) $roomRate['id'];
+                $pricePerHour = (int) $roomRate['price'];
+            } else {
+                $buildingRateStatement = $db->prepare(
+                    'SELECT id, price FROM building_rate
+                     WHERE building_id = :building_id AND valid_from <= :rate_date
+                       AND (valid_to IS NULL OR valid_to >= :rate_date)
+                     ORDER BY valid_from DESC LIMIT 1'
+                );
+                $buildingRateStatement->execute(['building_id' => (int) $buildingId, 'rate_date' => $sessionDate]);
+                $buildingRate = $buildingRateStatement->fetch();
+                if ($buildingRate !== false) {
+                    $buildingRateId = (int) $buildingRate['id'];
+                    $pricePerHour = (int) $buildingRate['price'];
+                }
+            }
+            if ($pricePerHour !== null) {
+                if ($pricePerHour > 0 && $durationHours > intdiv(PHP_INT_MAX, $pricePerHour)) {
+                    throw new DomainException('amount_overflow');
+                }
+                $totalAmount = $pricePerHour * $durationHours;
+            }
+
             $insert = $db->prepare(
-                'INSERT INTO orders (customer_id, user_id, session_date, status, room_id, starts_at, ends_at, origin)
-                 VALUES (:customer_id, :user_id, :session_date, \'en_attente\', :room_id, :starts_at, :ends_at, :origin)'
+                'INSERT INTO orders (customer_id, user_id, session_date, status, room_id, starts_at, ends_at, origin,
+                                     building_rate_id, room_rate_id, price_per_hour, total_amount)
+                 VALUES (:customer_id, :user_id, :session_date, \'en_attente\', :room_id, :starts_at, :ends_at, :origin,
+                         :building_rate_id, :room_rate_id, :price_per_hour, :total_amount)'
             );
             $insert->execute([
                 'customer_id' => $customerId,
@@ -424,6 +644,10 @@ class ReservationController
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'origin' => $origin,
+                'building_rate_id' => $buildingRateId,
+                'room_rate_id' => $roomRateId,
+                'price_per_hour' => $pricePerHour,
+                'total_amount' => $totalAmount,
             ]);
             $reservationId = (int) $db->lastInsertId();
 

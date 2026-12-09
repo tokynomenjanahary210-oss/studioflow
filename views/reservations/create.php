@@ -20,12 +20,12 @@ $selectedRoomId = $staffMode ? (string) $formData['room_id'] : (string) $room['i
     </h1>
     <p class="intro">
         <?php if ($staffMode): ?>
-            Enregistre une demande faite par téléphone ou sur place avec un client déjà enregistré.
+            Enregistre une demande faite par téléphone ou sur place. Choisis le début et le nombre entier d’heures ; la fin sera calculée.
         <?php else: ?>
-            Choisis une période. Les instruments sont facultatifs : sélectionne seulement ceux dont tu as besoin.
+            Choisis l’heure de début et la durée en heures. Les instruments sont facultatifs : sélectionne seulement ceux dont tu as besoin.
         <?php endif; ?>
     </p>
-    <p class="notice">La demande sera en attente jusqu’à sa confirmation. Aucun tarif n’est encore configuré.</p>
+    <p class="notice">La demande sera en attente jusqu’à sa confirmation. Si un tarif est configuré pour cette date, il sera enregistré avec la réservation.</p>
 
     <?php if ($errors !== []): ?>
         <div role="alert"><p>Vérifie les informations suivantes :</p><ul>
@@ -33,7 +33,7 @@ $selectedRoomId = $staffMode ? (string) $formData['room_id'] : (string) $room['i
         </ul></div>
     <?php endif; ?>
 
-    <form method="post" action="<?= $staffMode ? '/reservations/nouvelle' : '/reservations/nouvelle/' . (int) $room['id'] ?>">
+    <form method="post" action="<?= $staffMode ? '/reservations/nouvelle' : '/reservations/nouvelle/' . (int) $room['id'] ?>" data-rate-quote data-fixed-room-id="<?= $staffMode ? '' : (int) $room['id'] ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
 
         <?php if ($staffMode): ?>
@@ -67,9 +67,11 @@ $selectedRoomId = $staffMode ? (string) $formData['room_id'] : (string) $room['i
         <p><label for="starts_at">Début *</label><br>
             <input id="starts_at" name="starts_at" type="datetime-local" required value="<?= htmlspecialchars($formData['starts_at']) ?>">
         </p>
-        <p><label for="ends_at">Fin *</label><br>
-            <input id="ends_at" name="ends_at" type="datetime-local" required value="<?= htmlspecialchars($formData['ends_at']) ?>">
+        <p><label for="duration_hours">Durée en heures *</label><br>
+            <input id="duration_hours" name="duration_hours" type="number" min="1" step="1" required value="<?= htmlspecialchars($formData['duration_hours']) ?>">
+            <span>La fin sera calculée automatiquement à partir de l’heure de début.</span>
         </p>
+        <p class="notice" id="rate-quote" role="status">Choisis la date de début pour afficher le tarif applicable.</p>
 
         <?php if ($staffMode): ?>
             <h2>Instruments à utiliser (facultatif)</h2>

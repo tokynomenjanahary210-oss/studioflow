@@ -48,6 +48,20 @@ require __DIR__ . '/../partials/page_start.php';
                             <?php if ($reservation['contact_name'] !== null): ?><p>Contact : <?= htmlspecialchars($reservation['contact_name']) ?><?= $reservation['phone'] ? ' · ' . htmlspecialchars($reservation['phone']) : '' ?></p><?php endif; ?>
                         <?php endif; ?>
                         <p>Horaire : <?= htmlspecialchars($reservation['starts_at'] ?? $reservation['session_date']) ?><?= $reservation['ends_at'] !== null ? ' – ' . htmlspecialchars($reservation['ends_at']) : '' ?></p>
+                        <?php if ($reservation['starts_at'] !== null && $reservation['ends_at'] !== null): ?>
+                            <?php
+                            $timeZone = new DateTimeZone('Indian/Antananarivo');
+                            $bookingStart = new DateTimeImmutable($reservation['starts_at'], $timeZone);
+                            $bookingEnd = new DateTimeImmutable($reservation['ends_at'], $timeZone);
+                            $durationHours = (int) (($bookingEnd->getTimestamp() - $bookingStart->getTimestamp()) / 3600);
+                            ?>
+                            <p>Durée : <?= $durationHours ?> h</p>
+                        <?php endif; ?>
+                        <?php if ($reservation['total_amount'] !== null): ?>
+                            <p>Tarif enregistré : <?= number_format((int) $reservation['price_per_hour'], 0, ',', ' ') ?> Ar/h · total <?= number_format((int) $reservation['total_amount'], 0, ',', ' ') ?> Ar</p>
+                        <?php elseif ($reservation['room_id'] ?? null): ?>
+                            <p>Tarif non configuré au moment de la demande.</p>
+                        <?php endif; ?>
                         <?php if ($reservation['equipment_names'] !== null): ?><p>Instruments choisis : <?= htmlspecialchars($reservation['equipment_names']) ?></p><?php endif; ?>
                         <p>Origine : <?= htmlspecialchars($originLabels[$reservation['origin']] ?? 'Historique') ?></p>
                     </div>

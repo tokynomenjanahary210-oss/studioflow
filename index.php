@@ -8,6 +8,7 @@ require_once __DIR__ . '/controllers/StudioController.php';
 require_once __DIR__ . '/controllers/EquipmentController.php';
 require_once __DIR__ . '/controllers/ProfileController.php';
 require_once __DIR__ . '/controllers/ReservationController.php';
+require_once __DIR__ . '/controllers/RateController.php';
 
 $customerController = new CustomerController();
 $authController = new AuthController();
@@ -15,6 +16,7 @@ $studioController = new StudioController();
 $equipmentController = new EquipmentController();
 $profileController = new ProfileController();
 $reservationController = new ReservationController();
+$rateController = new RateController();
 AuthController::startSession();
 
 Flight::route('/', function () {
@@ -39,6 +41,11 @@ Flight::route('GET /reservations', [$reservationController, 'index']);
 Flight::route('GET|POST /reservations/nouvelle', [$reservationController, 'createForStaff']);
 Flight::route('GET|POST /reservations/nouvelle/@roomId', [$reservationController, 'create']);
 Flight::route('POST /reservations/@id/statut', [$reservationController, 'updateStatus']);
+Flight::route('GET|POST /reservations/indisponibilites', [$reservationController, 'availabilityBlocks']);
+Flight::route('POST /reservations/indisponibilites/@id/supprimer', [$reservationController, 'deleteAvailabilityBlock']);
+Flight::route('GET|POST /admin/tarifs', [$rateController, 'index']);
+Flight::route('POST /admin/tarifs/@scope/@id/supprimer', [$rateController, 'delete']);
+Flight::route('GET /reservations/tarif', [$rateController, 'quote']);
 Flight::route('GET|POST /inscription', [$authController, 'register']);
 Flight::route('GET|POST /connexion', [$authController, 'login']);
 Flight::route('GET|POST /connexion/equipe', [$authController, 'staffLogin']);

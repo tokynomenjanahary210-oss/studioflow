@@ -26,13 +26,16 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                 <a class="button button-outline" href="/studios">Découvrir les studios</a>
                 <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
                     <a class="button button-outline" href="/reservations">Réservations</a>
+                    <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
                     <a class="button button-outline" href="/clients">Gérer les clients</a>
                     <a class="button button-outline" href="/admin/equipements">Gérer les instruments</a>
+                    <a class="button button-outline" href="/admin/tarifs">Gérer les tarifs</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
                     <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Mes réservations</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'gestionnaire'): ?>
                     <a class="button button-outline" href="/reservations">Réservations</a>
+                    <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
                 <?php endif; ?>
                 <span class="account-label">
                     <?= htmlspecialchars($_SESSION['user']['name']) ?>
