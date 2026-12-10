@@ -17,11 +17,12 @@ if (file_exists($dbFile)) {
 
 $pdo = Database::get();
 $pdo->exec(file_get_contents($root . '/database/schema.sql'));
-$pdo->exec(file_get_contents($root . '/database/seed.sql'));
 
 foreach (glob($root . '/database/migrations/*.sql') as $migrationFile) {
     $pdo->exec(file_get_contents($migrationFile));
 }
+
+$pdo->exec(file_get_contents($root . '/database/seed.sql'));
 
 // Vérifications : intégrité des clés étrangères et nombre de lignes
 $violations = $pdo->query('PRAGMA foreign_key_check')->fetchAll();

@@ -7,12 +7,20 @@ class ProfileController
 {
     public function index(): void
     {
-        if (!AuthController::requireRoles(['utilisateur'])) {
+        if (!AuthController::requireRoles(['utilisateur', 'gestionnaire', 'administrateur'])) {
             return;
         }
 
         $db = Database::get();
         $userId = (int) $_SESSION['user']['id'];
+        $isStaff = in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true);
+        $nameStatement = $db->prepare('SELECT name, email FROM user WHERE id = :id AND deleted_at IS NULL');
+        $nameStatement->execute(['id' => $userId]);
+        $account = $nameStatement->fetch();
+        if ($account === false) {
+            AuthController::logout();
+            return;
+        }
         $statement = $db->prepare(
             'SELECT name, contact_name, phone FROM customer
              WHERE user_id = :user_id AND deleted_at IS NULL'
@@ -22,16 +30,18 @@ class ProfileController
 
         $formData = $customer === false
             ? [
+                'name' => $account['name'],
                 'artist_name' => '',
                 'contact_name' => $_SESSION['user']['name'],
                 'phone' => '',
-                'email' => $_SESSION['user']['email'],
+                'email' => $account['email'],
             ]
             : [
+                'name' => $account['name'],
                 'artist_name' => $customer['name'],
                 'contact_name' => $customer['contact_name'] ?? '',
                 'phone' => $customer['phone'] ?? '',
-                'email' => $_SESSION['user']['email'],
+                'email' => $account['email'],
             ];
         $errors = [];
 
@@ -46,10 +56,13 @@ class ProfileController
                 require __DIR__ . '/../views/auth/forbidden.php';
                 return;
             }
-            if ($formData['artist_name'] === '') {
+            if ($formData['name'] === '') {
+                $errors[] = 'Le nom est obligatoire.';
+            }
+            if (!$isStaff && $formData['artist_name'] === '') {
                 $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
             }
-            if ($formData['contact_name'] === '') {
+            if (!$isStaff && $formData['contact_name'] === '') {
                 $errors[] = 'Le nom de contact est obligatoire.';
             }
             if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
@@ -108,9 +121,10 @@ class ProfileController
                 try {
                     $db->beginTransaction();
                     $updateEmail = $db->prepare(
-                        'UPDATE user SET email = :email WHERE id = :id'
+                        'UPDATE user SET name = :name, email = :email WHERE id = :id'
                     );
                     $updateEmail->execute([
+                        'name' => $formData['name'],
                         'email' => $formData['email'],
                         'id' => $userId,
                     ]);
@@ -123,24 +137,27 @@ class ProfileController
                             'id' => $userId,
                         ]);
                     }
-                    $statement = $db->prepare(
-                        'INSERT INTO customer (user_id, name, contact_name, email, phone)
-                         VALUES (:user_id, :name, :contact_name, :email, :phone)
-                         ON CONFLICT(user_id) DO UPDATE SET
-                            name = excluded.name,
-                            contact_name = excluded.contact_name,
-                            email = excluded.email,
-                            phone = excluded.phone,
-                            deleted_at = NULL'
-                    );
-                    $statement->execute([
-                        'user_id' => $userId,
-                        'name' => $formData['artist_name'],
-                        'contact_name' => $formData['contact_name'],
-                        'email' => $formData['email'],
-                        'phone' => $formData['phone'] !== '' ? $formData['phone'] : null,
-                    ]);
+                    if (!$isStaff) {
+                        $statement = $db->prepare(
+                            'INSERT INTO customer (user_id, name, contact_name, email, phone)
+                             VALUES (:user_id, :name, :contact_name, :email, :phone)
+                             ON CONFLICT(user_id) DO UPDATE SET
+                                name = excluded.name,
+                                contact_name = excluded.contact_name,
+                                email = excluded.email,
+                                phone = excluded.phone,
+                                deleted_at = NULL'
+                        );
+                        $statement->execute([
+                            'user_id' => $userId,
+                            'name' => $formData['artist_name'],
+                            'contact_name' => $formData['contact_name'],
+                            'email' => $formData['email'],
+                            'phone' => $formData['phone'] !== '' ? $formData['phone'] : null,
+                        ]);
+                    }
                     $db->commit();
+                    $_SESSION['user']['name'] = $formData['name'];
                     $_SESSION['user']['email'] = $formData['email'];
                     Flight::redirect('/mon-compte?enregistre=1');
                     return;

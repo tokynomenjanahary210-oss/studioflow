@@ -284,7 +284,7 @@ class AuthController
     {
         $statement = Database::get()->prepare(
             'DELETE FROM login_attempt
-             WHERE email = :email OR ip_address = :ip_address'
+             WHERE email = :email AND ip_address = :ip_address'
         );
         $statement->execute(['email' => $email, 'ip_address' => $ipAddress]);
     }

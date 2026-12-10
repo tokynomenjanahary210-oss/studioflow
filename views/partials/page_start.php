@@ -25,6 +25,7 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
             <div class="account-tools">
                 <a class="button button-outline" href="/studios">Découvrir les studios</a>
                 <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                    <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Réservations</a>
                     <a class="button button-outline" href="/admin/tableau-de-bord">Tableau de bord</a>
                     <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
@@ -35,9 +36,13 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
                     <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Mes réservations</a>
+                    <a class="button button-outline" href="/admin/prestations">Prestations</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'gestionnaire'): ?>
+                    <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Réservations</a>
+                    <a class="button button-outline" href="/clients">Clients</a>
                     <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
+                    <a class="button button-outline" href="/admin/prestations">Prestations</a>
                 <?php endif; ?>
                 <span class="account-label">
                     <?= htmlspecialchars($_SESSION['user']['name']) ?>

@@ -22,6 +22,11 @@ Elle utilise FlightPHP, SQLite et PDO.
 - Git.
 - Composer via `php composer.phar` ou `composer`.
 
+Pour obtenir Composer sans installation globale, télécharger
+`https://getcomposer.org/composer.phar` à la racine du projet puis l’exécuter
+avec `php composer.phar install`. Sur Windows, Composer peut aussi être installé
+avec l’installeur officiel disponible sur `https://getcomposer.org/download/`.
+
 Sur Windows, verifier les modules avec :
 
 ```powershell
@@ -33,7 +38,7 @@ php -m
 
 ```powershell
 git clone <adresse-du-depot>
-cd studioflow-main
+cd studioflow
 php composer.phar install
 php bin/init_db.php
 php -S localhost:8000 -t public

@@ -9,6 +9,9 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if (($_GET['updated'] ?? '') === '1'): ?>
         <p class="notice" role="status">Les informations du client ont été modifiées.</p>
     <?php endif; ?>
+    <?php if (($_GET['suppression_bloquee'] ?? '') === '1'): ?>
+        <p class="notice" role="alert">Suppression impossible : ce client possède une réservation en attente ou confirmée.</p>
+    <?php endif; ?>
 
     <dl class="detail-list">
         <dt>Contact</dt>
@@ -59,9 +62,9 @@ require __DIR__ . '/../partials/page_start.php';
     <div class="actions">
         <?php if (isset($_SESSION['user'])): ?>
             <a class="button" href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier ce client</a>
-        <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
+        <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
             <form method="post" action="/clients/<?= (int) $customer['id'] ?>/supprimer"
-                  onsubmit="return confirm('Supprimer ce client ?');">
+                  data-confirm="Supprimer ce client ?">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                 <button class="button button-danger" type="submit">Supprimer ce client</button>
             </form>

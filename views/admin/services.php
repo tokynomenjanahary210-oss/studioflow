@@ -16,6 +16,7 @@ require __DIR__ . '/../partials/page_start.php';
         </ul></div>
     <?php endif; ?>
 
+    <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
     <section aria-labelledby="service-create-title">
         <h2 id="service-create-title">Ajouter une prestation</h2>
         <form method="post" action="/admin/prestations">
@@ -38,7 +39,9 @@ require __DIR__ . '/../partials/page_start.php';
             <button type="submit">Créer la prestation</button>
         </form>
     </section>
+    <?php endif; ?>
 
+    <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
     <section aria-labelledby="service-rate-title">
         <h2 id="service-rate-title">Ajouter un tarif</h2>
         <form method="post" action="/admin/prestations">
@@ -73,6 +76,7 @@ require __DIR__ . '/../partials/page_start.php';
             <button type="submit">Enregistrer le tarif</button>
         </form>
     </section>
+    <?php endif; ?>
 
     <h2>Catalogue des prestations</h2>
     <?php if ($services === []): ?>
@@ -86,10 +90,10 @@ require __DIR__ . '/../partials/page_start.php';
                     <td><?= htmlspecialchars($service['name']) ?></td>
                     <td><?= htmlspecialchars($service['description'] ?? '—') ?></td>
                     <td><?= (int) $service['is_active'] === 1 ? 'Active' : 'Inactive' ?></td>
-                    <td><form method="post" action="/admin/prestations/<?= (int) $service['id'] ?>/statut" data-confirm="Changer le statut de cette prestation ?">
+                    <td><?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?><form method="post" action="/admin/prestations/<?= (int) $service['id'] ?>/statut" data-confirm="Changer le statut de cette prestation ?">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                         <button type="submit" class="button-outline"><?= (int) $service['is_active'] === 1 ? 'Désactiver' : 'Réactiver' ?></button>
-                    </form></td>
+                    </form><?php else: ?>Lecture seule<?php endif; ?></td>
                 </tr>
             <?php endforeach; ?></tbody>
         </table></div>

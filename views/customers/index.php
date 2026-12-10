@@ -10,7 +10,7 @@ require __DIR__ . '/../partials/page_start.php';
                     <h1>Clients</h1>
                     <p class="intro">Retrouve les groupes et artistes qui réservent le studio.</p>
                 </div>
-                <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                <?php if (in_array($_SESSION['user']['role'] ?? '', ['gestionnaire', 'administrateur'], true)): ?>
                     <a class="button" href="/clients/nouveau">Ajouter un client</a>
                 <?php endif; ?>
             </div>
@@ -48,11 +48,15 @@ require __DIR__ . '/../partials/page_start.php';
                     <table class="customer-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Groupe / artiste</th>
-                                <th>Contact</th>
-                                <th>E-mail</th>
-                                <th>Téléphone</th>
+                                <?php
+                                $nextDir = strtolower($direction) === 'asc' ? 'desc' : 'asc';
+                                $queryParam = $query !== '' ? '&q=' . urlencode($query) : '';
+                                ?>
+                                <th><a href="/clients?sort=id&amp;dir=<?= $nextDir ?><?= $queryParam ?>">ID</a></th>
+                                <th><a href="/clients?sort=name&amp;dir=<?= $nextDir ?><?= $queryParam ?>">Groupe / artiste</a></th>
+                                <th><a href="/clients?sort=contact_name&amp;dir=<?= $nextDir ?><?= $queryParam ?>">Contact</a></th>
+                                <th><a href="/clients?sort=email&amp;dir=<?= $nextDir ?><?= $queryParam ?>">E-mail</a></th>
+                                <th><a href="/clients?sort=phone&amp;dir=<?= $nextDir ?><?= $queryParam ?>">Téléphone</a></th>
                                 <th>Fiche</th>
                             </tr>
                         </thead>

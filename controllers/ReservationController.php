@@ -269,6 +269,7 @@ class ReservationController
                         'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
                         'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
                         'service_rate_unavailable' => 'Une prestation choisie n’a pas de tarif valide à cette date.',
+                        'room_rate_unavailable' => 'Aucun tarif de salle n’est configuré pour cette date. La réservation a été refusée.',
                         default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
                     };
                 } catch (PDOException $exception) {
@@ -466,6 +467,7 @@ class ReservationController
                         'invalid_booking_duration' => 'La durée doit être un nombre entier d’heures.',
                         'amount_overflow' => 'Le montant calculé dépasse la limite autorisée.',
                         'service_rate_unavailable' => 'Une prestation choisie n’a pas de tarif valide à cette date.',
+                        'room_rate_unavailable' => 'Aucun tarif de salle n’est configuré pour cette date. La réservation a été refusée.',
                         default => 'Cette salle est déjà réservée à tout ou partie de cet horaire.',
                     };
                 } catch (PDOException $exception) {
@@ -737,6 +739,7 @@ class ReservationController
                         'room_unavailable' => 'Cette salle est bloquee pour l horaire choisi.',
                         'service_rate_unavailable' => 'Une prestation choisie n a pas de tarif valide.',
                         'amount_overflow' => 'Le montant calcule depasse la limite autorisee.',
+                        'room_rate_unavailable' => 'Aucun tarif de salle n est configure pour cette date.',
                         default => 'La modification n a pas pu etre enregistree.',
                     };
                 } catch (PDOException $exception) {
@@ -1205,6 +1208,8 @@ class ReservationController
                     throw new DomainException('amount_overflow');
                 }
                 $totalAmount = $roomTotal + $servicesTotal;
+            } else {
+                throw new DomainException('room_rate_unavailable');
             }
 
             $update = $db->prepare(
@@ -1412,6 +1417,8 @@ class ReservationController
                     throw new DomainException('amount_overflow');
                 }
                 $totalAmount = $roomTotal + $servicesTotal;
+            } else {
+                throw new DomainException('room_rate_unavailable');
             }
 
             $insert = $db->prepare(

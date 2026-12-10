@@ -7,7 +7,7 @@ require __DIR__ . '/../partials/page_start.php';
     <h1>Mon profil</h1>
     <p class="intro">Ces informations seront utilisées pour tes futures réservations.</p>
 
-    <?php if ($customer === false): ?>
+    <?php if ($customer === false && !in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
         <p class="notice">
             <?php if (($_GET['profil_requis'] ?? '') === '1'): ?>
                 Complète ce profil avant d’envoyer une demande de réservation.
@@ -27,6 +27,10 @@ require __DIR__ . '/../partials/page_start.php';
 
     <form method="post" action="/mon-compte">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+        <p><label for="name">Nom affiché *</label><br>
+            <input id="name" name="name" type="text" required autocomplete="name" value="<?= htmlspecialchars($formData['name']) ?>">
+        </p>
+        <?php if (!in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
         <p><label for="artist_name">Nom du groupe ou de l’artiste *</label><br>
             <input id="artist_name" name="artist_name" type="text" required value="<?= htmlspecialchars($formData['artist_name']) ?>">
         </p>
@@ -39,6 +43,7 @@ require __DIR__ . '/../partials/page_start.php';
         <p><label for="phone">Téléphone</label><br>
             <input id="phone" name="phone" type="tel" autocomplete="tel" value="<?= htmlspecialchars($formData['phone']) ?>">
         </p>
+        <?php endif; ?>
         <fieldset>
             <legend>Changer le mot de passe</legend>
             <p><label for="current_password">Ancien mot de passe</label><br>

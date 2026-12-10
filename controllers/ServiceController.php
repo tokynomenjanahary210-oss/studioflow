@@ -7,7 +7,7 @@ class ServiceController
 {
     public function index(): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['utilisateur', 'gestionnaire', 'administrateur'])) {
             return;
         }
 
@@ -17,6 +17,11 @@ class ServiceController
         $rateForm = ['service_id' => '', 'unit' => 'heure', 'price' => '', 'valid_from' => '', 'valid_to' => ''];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
             foreach ($serviceForm as $field => $default) {
                 $value = $_POST[$field] ?? '';
                 $serviceForm[$field] = is_string($value) ? trim($value) : $default;
@@ -165,7 +170,7 @@ class ServiceController
 
     public function toggle(string $id): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
             return;
         }
         if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {

@@ -7,7 +7,7 @@ class CustomerController
 {
     public function index(): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
             return;
         }
 
@@ -16,6 +16,16 @@ class CustomerController
         $requestedPage = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) && $requestedPage > 0 ? $requestedPage : 1;
         $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+        $sort = is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'id';
+        $direction = is_string($_GET['dir'] ?? null) && strtolower($_GET['dir']) === 'asc' ? 'ASC' : 'DESC';
+        $sortMap = [
+            'id' => 'id',
+            'name' => 'name',
+            'contact_name' => 'contact_name',
+            'email' => 'email',
+            'phone' => 'phone',
+        ];
+        $orderExpression = $sortMap[$sort] ?? $sortMap['id'];
 
         $parameters = [];
         $where = 'deleted_at IS NULL';
@@ -36,7 +46,7 @@ class CustomerController
             'SELECT id, name, contact_name, email, phone, created_at
              FROM customer
              WHERE ' . $where . '
-             ORDER BY id DESC
+             ORDER BY ' . $orderExpression . ' ' . $direction . ', id DESC
              LIMIT :limit OFFSET :offset'
         );
         foreach ($parameters as $key => $value) {
@@ -52,7 +62,7 @@ class CustomerController
 
     public function show(string $id): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
             return;
         }
 
@@ -102,7 +112,7 @@ class CustomerController
 
     public function create(): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
             return;
         }
 
@@ -158,7 +168,7 @@ class CustomerController
 
     public function edit(string $id): void
     {
-        if (!AuthController::requireRoles(['administrateur'])) {
+        if (!AuthController::requireRoles(['gestionnaire', 'administrateur'])) {
             return;
         }
 
@@ -253,7 +263,21 @@ class CustomerController
             return;
         }
 
-        $statement = Database::get()->prepare(
+        $db = Database::get();
+        $activeStatement = $db->prepare(
+            'SELECT COUNT(*)
+             FROM orders
+             WHERE customer_id = :customer_id
+               AND deleted_at IS NULL
+               AND status IN (\'en_attente\', \'confirmee\')'
+        );
+        $activeStatement->execute(['customer_id' => $customerId]);
+        if ((int) $activeStatement->fetchColumn() > 0) {
+            Flight::redirect('/clients/' . $customerId . '?suppression_bloquee=1');
+            return;
+        }
+
+        $statement = $db->prepare(
             'UPDATE customer
              SET deleted_at = CURRENT_TIMESTAMP
              WHERE id = :id AND deleted_at IS NULL'

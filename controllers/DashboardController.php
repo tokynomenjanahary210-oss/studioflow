@@ -45,7 +45,9 @@ class DashboardController
         $todayStatement = $db->prepare(
             'SELECT COUNT(*)
              FROM orders
-             WHERE deleted_at IS NULL AND session_date = :today'
+             WHERE deleted_at IS NULL
+               AND session_date = :today
+               AND status <> \'annulee\''
         );
         $todayStatement->execute(['today' => $today->format('Y-m-d')]);
         $reservationsToday = (int) $todayStatement->fetchColumn();

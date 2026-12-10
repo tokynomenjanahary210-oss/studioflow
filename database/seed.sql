@@ -62,3 +62,47 @@ INSERT INTO order_line (order_id, product_id, quantity, unit_price) VALUES
  (8, 3, 5, 60000),
  (8, 5, 2, 150000),
  (9, 2, 4, 30000);
+
+UPDATE orders
+SET total_amount = (
+    SELECT COALESCE(SUM(quantity * unit_price), 0)
+    FROM order_line
+    WHERE order_line.order_id = orders.id
+);
+
+INSERT OR IGNORE INTO building_rate (building_id, price, valid_from, valid_to) VALUES
+ (1, 15000, '2026-01-01', NULL),
+ (2, 20000, '2026-01-01', NULL),
+ (3, 25000, '2026-01-01', NULL),
+ (4, 30000, '2026-01-01', NULL);
+
+INSERT OR IGNORE INTO room_rate (room_id, price, valid_from, valid_to)
+SELECT id, 15000 + ((id - 1) * 500), '2026-01-01', NULL
+FROM room;
+
+INSERT OR IGNORE INTO service (id, category_id, name, description, is_active) VALUES
+ (1, 2, 'Prise de voix', 'Cabine voix avec microphone de studio', 1),
+ (2, 3, 'Mixage d’un titre', 'Mixage stéréo complet d’un titre', 1),
+ (3, 3, 'Mastering d’un titre', 'Mastering final pour diffusion', 1),
+ (4, 4, 'Location de batterie', 'Batterie complète à la journée', 1);
+
+INSERT OR IGNORE INTO service_rate (service_id, unit, price, valid_from, valid_to) VALUES
+ (1, 'heure', 45000, '2026-01-01', NULL),
+ (2, 'titre', 150000, '2026-01-01', NULL),
+ (3, 'titre', 100000, '2026-01-01', NULL),
+ (4, 'jour', 15000, '2026-01-01', NULL);
+
+INSERT OR IGNORE INTO equipment (id, name, description, is_active) VALUES
+ (1, 'Batterie', 'Batterie complète', 1),
+ (2, 'Ampli guitare', 'Ampli guitare à lampes', 1),
+ (3, 'Ampli basse', 'Ampli basse', 1),
+ (4, 'Micro chant', 'Micro dynamique pour voix', 1);
+
+INSERT OR IGNORE INTO room_equipment (room_id, equipment_id, quantity)
+SELECT r.id, 1, 1 FROM room AS r WHERE r.building_id >= 3
+UNION ALL
+SELECT r.id, 2, 2 FROM room AS r WHERE r.building_id >= 2
+UNION ALL
+SELECT r.id, 3, 1 FROM room AS r WHERE r.building_id >= 2
+UNION ALL
+SELECT r.id, 4, 2 FROM room AS r WHERE r.building_id >= 3;
