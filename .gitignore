@@ -1,4 +1,10 @@
 vendor/
 *.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.db
 .env
+.env.*
+!.env.example
+composer.phar

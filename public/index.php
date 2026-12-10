@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+
+require_once $root . '/vendor/autoload.php';
+
+require_once $root . '/controllers/CustomerController.php';
+require_once $root . '/controllers/AuthController.php';
+require_once $root . '/controllers/StudioController.php';
+require_once $root . '/controllers/EquipmentController.php';
+require_once $root . '/controllers/ProfileController.php';
+require_once $root . '/controllers/ReservationController.php';
+require_once $root . '/controllers/RateController.php';
+require_once $root . '/controllers/ServiceController.php';
+require_once $root . '/controllers/DashboardController.php';
+
+$customerController = new CustomerController();
+$authController = new AuthController();
+$studioController = new StudioController();
+$equipmentController = new EquipmentController();
+$profileController = new ProfileController();
+$reservationController = new ReservationController();
+$rateController = new RateController();
+$serviceController = new ServiceController();
+$dashboardController = new DashboardController();
+
+AuthController::startSession();
+
+Flight::map('notFound', function () use ($root): void {
+    Flight::response()->status(404);
+    require $root . '/views/errors/not_found.php';
+});
+
+Flight::map('error', function (Throwable $exception) use ($root): void {
+    error_log($exception->getMessage());
+    Flight::response()->status(500);
+    require $root . '/views/errors/internal.php';
+});
+
+Flight::route('/', function () use ($root) {
+    require $root . '/views/home.php';
+});
+
+Flight::route('/clients', [$customerController, 'index']);
+Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
+Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
+Flight::route('POST /clients/@id/supprimer', [$customerController, 'delete']);
+Flight::route('/clients/@id', [$customerController, 'show']);
+Flight::route('/studios', [$studioController, 'index']);
+Flight::route('/studios/@code', [$studioController, 'show']);
+Flight::route('GET|POST /admin/equipements', [$equipmentController, 'index']);
+Flight::route('POST /admin/equipements/@roomId/@equipmentId/supprimer', [$equipmentController, 'remove']);
+Flight::route('GET|POST /mon-compte', [$profileController, 'index']);
+Flight::route('GET /reservations', [$reservationController, 'index']);
+Flight::route('GET|POST /reservations/nouvelle', [$reservationController, 'createForStaff']);
+Flight::route('GET|POST /reservations/nouvelle/@roomId', [$reservationController, 'create']);
+Flight::route('GET|POST /reservations/@id/modifier', [$reservationController, 'edit']);
+Flight::route('GET /reservations/@id', [$reservationController, 'show']);
+Flight::route('POST /reservations/@id/statut', [$reservationController, 'updateStatus']);
+Flight::route('POST /reservations/@id/annuler', [$reservationController, 'cancelOwn']);
+Flight::route('GET|POST /reservations/indisponibilites', [$reservationController, 'availabilityBlocks']);
+Flight::route('POST /reservations/indisponibilites/@id/supprimer', [$reservationController, 'deleteAvailabilityBlock']);
+Flight::route('GET|POST /admin/tarifs', [$rateController, 'index']);
+Flight::route('POST /admin/tarifs/@scope/@id/supprimer', [$rateController, 'delete']);
+Flight::route('GET|POST /admin/prestations', [$serviceController, 'index']);
+Flight::route('GET /admin/tableau-de-bord', [$dashboardController, 'index']);
+Flight::route('POST /admin/prestations/@id/statut', [$serviceController, 'toggle']);
+Flight::route('GET /reservations/tarif', [$rateController, 'quote']);
+Flight::route('GET|POST /inscription', [$authController, 'register']);
+Flight::route('GET|POST /connexion', [$authController, 'login']);
+Flight::route('GET|POST /connexion/equipe', [$authController, 'staffLogin']);
+Flight::route('POST /deconnexion', [$authController, 'logout']);
+
+Flight::start();

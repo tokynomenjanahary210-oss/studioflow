@@ -26,6 +26,7 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                 <a class="button button-outline" href="/studios">Découvrir les studios</a>
                 <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
                     <a class="button button-outline" href="/reservations">Réservations</a>
+                    <a class="button button-outline" href="/admin/tableau-de-bord">Tableau de bord</a>
                     <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
                     <a class="button button-outline" href="/clients">Gérer les clients</a>
                     <a class="button button-outline" href="/admin/equipements">Gérer les instruments</a>

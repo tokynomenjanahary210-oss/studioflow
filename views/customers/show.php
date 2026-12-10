@@ -24,12 +24,45 @@ require __DIR__ . '/../partials/page_start.php';
         <dd><?= htmlspecialchars($customer['created_at']) ?></dd>
     </dl>
 
+    <section aria-labelledby="customer-reservations">
+        <h2 id="customer-reservations">Reservations</h2>
+        <?php if ($reservations === []): ?>
+            <p>Aucune reservation n'est associee a ce client.</p>
+        <?php else: ?>
+            <div class="table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date / horaire</th>
+                            <th>Salle</th>
+                            <th>Statut</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($reservations as $reservation): ?>
+                            <tr>
+                                <td class="mono"><?= (int) $reservation['id'] ?></td>
+                                <td><?= htmlspecialchars($reservation['starts_at'] ?? $reservation['session_date']) ?></td>
+                                <td><?= $reservation['room_code'] !== null ? htmlspecialchars($reservation['building_code'] . ' / ' . $reservation['room_code']) : 'Historique sans salle' ?></td>
+                                <td><?= htmlspecialchars($reservation['status']) ?></td>
+                                <td><?= $reservation['total_amount'] !== null ? number_format((int) $reservation['total_amount'], 0, ',', ' ') . ' Ar' : 'Non renseigne' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
     <div class="actions">
         <?php if (isset($_SESSION['user'])): ?>
             <a class="button" href="/clients/<?= (int) $customer['id'] ?>/modifier">Modifier ce client</a>
         <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
             <form method="post" action="/clients/<?= (int) $customer['id'] ?>/supprimer"
                   onsubmit="return confirm('Supprimer ce client ?');">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                 <button class="button button-danger" type="submit">Supprimer ce client</button>
             </form>
         <?php endif; ?>

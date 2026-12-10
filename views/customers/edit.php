@@ -18,6 +18,7 @@ require __DIR__ . '/../partials/page_start.php';
     <?php endif; ?>
 
     <form method="post" action="/clients/<?= (int) $customerId ?>/modifier">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
         <p>
             <label for="name">Nom du groupe ou de l’artiste *</label><br>
             <input id="name" name="name" type="text" required

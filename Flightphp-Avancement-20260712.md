@@ -27,9 +27,9 @@
 | 2 | Environnement installé | En cours | … |
 | 3 | Premier « Hello » avec Flight | Terminé | 2026-12-07 |
 | 4 | Cahier des charges lu et note de recherche commencée | En cours | … |
-| 5 | Modèle de données et base SQLite | À faire | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
+| 5 | Modèle de données et base SQLite | En cours | … |
+| 6 | Première entité de bout en bout (clients) | En cours | … |
+| 7 | Authentification et rôles | En cours | … |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
 
@@ -87,22 +87,23 @@
 | Voir l'accueil et la liste des prestations | ✔ | ✔ | ✔ | ✔ |
 | S'inscrire comme client | ✔ | ✗ | ✗ | ✗ |
 | Se connecter | ✔ | ✔ | ✔ | ✔ |
-| Modifier son profil et son mot de passe | ✗ | ✔ | ✔ | ✔ |
+| Modifier son profil | ✗ | ✔ | ✗ | ✗ |
+| Modifier son mot de passe | ✗ | ✔ | ✗ | ✗ |
 | Consulter ses propres réservations | ✗ | ✔ | ✗ | ✗ |
 | Consulter ses anciennes réservations | ✗ | ✔ | ✗ | ✗ |
 | Créer une réservation en ligne | ✗ | ✔ | ✗ | ✗ |
 | Créer une réservation présentielle | ✗ | ✗ | ✔ | ✔ |
 | Consulter les réservations | ✗ | Les siennes | Toutes | Toutes |
-| Modifier ses réservations | ✗ | Les siennes, selon statut | Toutes | Toutes |
-| Négocier une réservation | ✗ | ✗ | ✔ | ✔ |
-| Accepter ou refuser une proposition | ✗ | ✔ | ✗ | ✔ |
+| Modifier ses réservations | ✗ | Les siennes en attente ou confirmées avant le début | Toutes en attente ou confirmées avant le début | Toutes en attente ou confirmées avant le début |
+| Négocier une réservation | ✗ | Fonction future | Fonction future | Fonction future |
+| Accepter ou refuser une proposition | ✗ | Fonction future | Fonction future | Fonction future |
 | Accepter ou refuser une réservation | ✗ | ✗ | ✔ | ✔ |
 | Annuler une réservation | ✗ | En attente uniquement | ✔ | ✔ |
 | Gérer les clients | ✗ | ✗ | Consultation liée aux réservations | ✔ |
 | Gérer les prestations et catégories | ✗ | ✗ | ✗ | ✔ |
 | Voir le tableau de bord | ✗ | ✗ | ✗ | ✔ |
-| Gérer les comptes et les rôles | ✗ | ✗ | ✗ | ✔ |
-| Créer les comptes gestionnaires | ✗ | ✗ | ✗ | ✔ |
+| Gérer les comptes et les rôles | ✗ | ✗ | ✗ | Non implémenté |
+| Créer les comptes gestionnaires | ✗ | ✗ | ✗ | Non implémenté |
 
 
 
@@ -120,11 +121,11 @@
 ## Étape 5 : Modèle de données et base SQLite
 
 - [ ] Attributs, types, clés et contraintes définis pour chaque entité
-- [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit
-- [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
+- [x] Fichier `schema.sql` écrit
+- [x] Fichier `seed.sql` avec des données de démonstration
+- [x] Base SQLite créée à partir des scripts
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 

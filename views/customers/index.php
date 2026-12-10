@@ -25,10 +25,19 @@ require __DIR__ . '/../partials/page_start.php';
                 <p class="notice" role="status">Connexion réussie.</p>
             <?php endif; ?>
 
+            <form method="get" action="/clients" class="filter-form">
+                <p>
+                    <label for="customer_query">Recherche</label><br>
+                    <input id="customer_query" name="q" type="search" value="<?= htmlspecialchars($query) ?>" placeholder="Nom, contact, e-mail ou telephone">
+                </p>
+                <button class="button" type="submit">Rechercher</button>
+                <?php if ($query !== ''): ?><a class="button button-outline" href="/clients">Effacer</a><?php endif; ?>
+            </form>
+
             <?php if ($customers === []): ?>
                 <div class="empty-state">
                     <p class="eyebrow">AUCUN RÉSULTAT</p>
-                    <h2>Aucun client enregistré</h2>
+                    <h2><?= $query !== '' ? 'Aucun client ne correspond à la recherche' : 'Aucun client enregistré' ?></h2>
                     <p>Ajoute le premier groupe ou artiste pour commencer.</p>
                     <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
                         <a class="button" href="/clients/nouveau">Ajouter un client</a>
@@ -64,14 +73,15 @@ require __DIR__ . '/../partials/page_start.php';
 
                 <?php if ($totalPages > 1): ?>
                     <nav class="pagination" aria-label="Pagination des clients">
+                        <?php $querySuffix = $query !== '' ? '&q=' . urlencode($query) : ''; ?>
                         <?php if ($page > 1): ?>
-                            <a class="button button-outline" href="/clients?page=<?= $page - 1 ?>">Page précédente</a>
+                            <a class="button button-outline" href="/clients?page=<?= $page - 1 ?><?= $querySuffix ?>">Page précédente</a>
                         <?php else: ?>
                             <span></span>
                         <?php endif; ?>
                         <span class="page-count">PAGE <?= $page ?> / <?= $totalPages ?></span>
                         <?php if ($page < $totalPages): ?>
-                            <a class="button button-outline" href="/clients?page=<?= $page + 1 ?>">Page suivante</a>
+                            <a class="button button-outline" href="/clients?page=<?= $page + 1 ?><?= $querySuffix ?>">Page suivante</a>
                         <?php endif; ?>
                     </nav>
                 <?php endif; ?>

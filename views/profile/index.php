@@ -33,12 +33,24 @@ require __DIR__ . '/../partials/page_start.php';
         <p><label for="contact_name">Nom de la personne à contacter *</label><br>
             <input id="contact_name" name="contact_name" type="text" required autocomplete="name" value="<?= htmlspecialchars($formData['contact_name']) ?>">
         </p>
-        <p><label for="email">E-mail du compte</label><br>
-            <input id="email" type="email" value="<?= htmlspecialchars($_SESSION['user']['email']) ?>" disabled>
+        <p><label for="email">E-mail du compte *</label><br>
+            <input id="email" name="email" type="email" required autocomplete="email" value="<?= htmlspecialchars($formData['email']) ?>">
         </p>
         <p><label for="phone">Téléphone</label><br>
             <input id="phone" name="phone" type="tel" autocomplete="tel" value="<?= htmlspecialchars($formData['phone']) ?>">
         </p>
+        <fieldset>
+            <legend>Changer le mot de passe</legend>
+            <p><label for="current_password">Ancien mot de passe</label><br>
+                <input id="current_password" name="current_password" type="password" autocomplete="current-password">
+            </p>
+            <p><label for="new_password">Nouveau mot de passe</label><br>
+                <input id="new_password" name="new_password" type="password" minlength="8" maxlength="72" autocomplete="new-password">
+            </p>
+            <p><label for="new_password_confirmation">Confirmation du nouveau mot de passe</label><br>
+                <input id="new_password_confirmation" name="new_password_confirmation" type="password" minlength="8" maxlength="72" autocomplete="new-password">
+            </p>
+        </fieldset>
         <button type="submit">Enregistrer mon profil</button>
     </form>
 </main>

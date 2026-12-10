@@ -38,11 +38,11 @@
 |---|---|---|---|
 | 1 | Produits et catégories | À faire | … |
 | 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
+| 3 | Tri, recherche et filtres | En cours | … |
+| 4 | Formulaires complets | En cours | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
+| 6 | Tableau de bord | En cours | … |
+| 7 | Profil et paramètres | En cours | … |
 | 8 | Navigation et retours à l'utilisateur | À faire | … |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |

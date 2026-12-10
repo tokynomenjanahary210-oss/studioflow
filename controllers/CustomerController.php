@@ -15,10 +15,19 @@ class CustomerController
         $perPage = 5;
         $requestedPage = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) && $requestedPage > 0 ? $requestedPage : 1;
+        $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 
-        $totalCustomers = (int) $db->query(
-            'SELECT COUNT(*) FROM customer WHERE deleted_at IS NULL'
-        )->fetchColumn();
+        $parameters = [];
+        $where = 'deleted_at IS NULL';
+        if ($query !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query);
+            $where .= ' AND (name LIKE :query ESCAPE \'\\\' OR contact_name LIKE :query ESCAPE \'\\\' OR email LIKE :query ESCAPE \'\\\' OR phone LIKE :query ESCAPE \'\\\' OR CAST(id AS TEXT) LIKE :query ESCAPE \'\\\')';
+            $parameters['query'] = '%' . $escaped . '%';
+        }
+
+        $countStatement = $db->prepare('SELECT COUNT(*) FROM customer WHERE ' . $where);
+        $countStatement->execute($parameters);
+        $totalCustomers = (int) $countStatement->fetchColumn();
         $totalPages = max(1, (int) ceil($totalCustomers / $perPage));
         $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
@@ -26,10 +35,13 @@ class CustomerController
         $statement = $db->prepare(
             'SELECT id, name, contact_name, email, phone, created_at
              FROM customer
-             WHERE deleted_at IS NULL
+             WHERE ' . $where . '
              ORDER BY id DESC
              LIMIT :limit OFFSET :offset'
         );
+        foreach ($parameters as $key => $value) {
+            $statement->bindValue(':' . $key, $value);
+        }
         $statement->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
         $statement->execute();
@@ -64,6 +76,27 @@ class CustomerController
             return;
         }
 
+        $reservationStatement = Database::get()->prepare(
+            'SELECT o.id, o.session_date, o.starts_at, o.ends_at, o.status, o.total_amount,
+                    r.code AS room_code, b.code AS building_code,
+                    (SELECT GROUP_CONCAT(e.name, ", ")
+                     FROM order_equipment AS oe
+                     JOIN equipment AS e ON e.id = oe.equipment_id
+                     WHERE oe.order_id = o.id) AS equipment_names,
+                    (SELECT GROUP_CONCAT(s.name, ", ")
+                     FROM order_service AS os
+                     JOIN service AS s ON s.id = os.service_id
+                     WHERE os.order_id = o.id) AS service_names
+             FROM orders AS o
+             LEFT JOIN room AS r ON r.id = o.room_id
+             LEFT JOIN building AS b ON b.id = r.building_id
+             WHERE o.customer_id = :customer_id
+               AND o.deleted_at IS NULL
+             ORDER BY COALESCE(o.starts_at, o.session_date) DESC, o.id DESC'
+        );
+        $reservationStatement->execute(['customer_id' => $customerId]);
+        $reservations = $reservationStatement->fetchAll();
+
         require __DIR__ . '/../views/customers/show.php';
     }
 
@@ -82,6 +115,12 @@ class CustomerController
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+
             foreach ($formData as $field => $defaultValue) {
                 $value = $_POST[$field] ?? '';
                 $formData[$field] = is_string($value) ? trim($value) : '';
@@ -153,6 +192,12 @@ class CustomerController
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+
             foreach ($formData as $field => $currentValue) {
                 $value = $_POST[$field] ?? '';
                 $formData[$field] = is_string($value) ? trim($value) : '';
@@ -193,6 +238,11 @@ class CustomerController
     public function delete(string $id): void
     {
         if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+        if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
             return;
         }
 

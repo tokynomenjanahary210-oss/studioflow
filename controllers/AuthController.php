@@ -74,6 +74,12 @@ class AuthController
         $errors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+
             foreach ($formData as $field => $defaultValue) {
                 $value = $_POST[$field] ?? '';
                 $formData[$field] = is_string($value) ? trim($value) : '';
@@ -98,15 +104,13 @@ class AuthController
                 $errors[] = 'Le mot de passe est obligatoire.';
             } elseif ($password !== $passwordConfirmation) {
                 $errors[] = 'Les deux mots de passe ne correspondent pas.';
+            } elseif (strlen($password) > 72) {
+                $errors[] = 'Le mot de passe ne doit pas dépasser 72 octets.';
+            } elseif ((function_exists('mb_strlen') ? mb_strlen($password, 'UTF-8') : strlen($password)) < 8) {
+                $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
             }
 
             if ($errors === []) {
-                if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
-                    Flight::response()->status(403);
-                    require __DIR__ . '/../views/auth/forbidden.php';
-                    return;
-                }
-
                 $db = Database::get();
                 $statement = $db->prepare('SELECT id FROM user WHERE email = :email');
                 $statement->execute(['email' => $formData['email']]);
@@ -202,6 +206,15 @@ class AuthController
             $formData['email'] = is_string($email) ? trim($email) : '';
             $password = is_string($password) ? $password : '';
 
+            $emailKey = strtolower($formData['email']);
+            $ipAddress = $this->loginAttemptIp();
+            if ($this->loginAttemptCount($emailKey, $ipAddress) >= 5) {
+                $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
+                Flight::response()->status(422);
+                require __DIR__ . '/../views/auth/login.php';
+                return;
+            }
+
             $statement = Database::get()->prepare(
                 'SELECT id, name, email, password_hash, role
                  FROM user
@@ -217,6 +230,7 @@ class AuthController
             );
 
             if ($user !== false && $roleMatchesMode && password_verify($password, $user['password_hash'])) {
+                $this->clearLoginAttempts($emailKey, $ipAddress);
                 session_regenerate_id(true);
                 $_SESSION['user'] = [
                     'id' => (int) $user['id'],
@@ -229,11 +243,50 @@ class AuthController
                 return;
             }
 
+            $this->recordLoginAttempt($emailKey, $ipAddress);
             $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
             Flight::response()->status(422);
         }
 
         require __DIR__ . '/../views/auth/login.php';
+    }
+
+    private function loginAttemptIp(): string
+    {
+        $ipAddress = is_string($_SERVER['REMOTE_ADDR'] ?? null)
+            ? trim((string) $_SERVER['REMOTE_ADDR'])
+            : 'unknown';
+        return strlen($ipAddress) > 45 ? substr($ipAddress, 0, 45) : $ipAddress;
+    }
+
+    private function loginAttemptCount(string $email, string $ipAddress): int
+    {
+        $statement = Database::get()->prepare(
+            'SELECT COUNT(*)
+             FROM login_attempt
+             WHERE email = :email AND ip_address = :ip_address
+               AND attempted_at >= datetime(\'now\', \'-10 minutes\')'
+        );
+        $statement->execute(['email' => $email, 'ip_address' => $ipAddress]);
+        return (int) $statement->fetchColumn();
+    }
+
+    private function recordLoginAttempt(string $email, string $ipAddress): void
+    {
+        $statement = Database::get()->prepare(
+            'INSERT INTO login_attempt (email, ip_address)
+             VALUES (:email, :ip_address)'
+        );
+        $statement->execute(['email' => $email, 'ip_address' => $ipAddress]);
+    }
+
+    private function clearLoginAttempts(string $email, string $ipAddress): void
+    {
+        $statement = Database::get()->prepare(
+            'DELETE FROM login_attempt
+             WHERE email = :email OR ip_address = :ip_address'
+        );
+        $statement->execute(['email' => $email, 'ip_address' => $ipAddress]);
     }
 
     public function logout(): void

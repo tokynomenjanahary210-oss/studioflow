@@ -75,6 +75,10 @@ h2 { margin-top: var(--space-4); }
 .feature-panel { margin: 24px 0; background: var(--white); }
 .feature-panel .notice { margin-bottom: 0; }
 .room-card h3 { font-size: 18px; }
+.filter-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; gap: 16px; margin: 16px 0 24px; padding: 16px; border: 1px solid var(--periwinkle); background: var(--cream); }
+.filter-form p { margin: 0; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dashboard-metrics h2 { margin: 8px 0; }
 .equipment-options { margin: var(--space-6) 0; padding: var(--space-4); border: 1px solid var(--periwinkle); }
 .equipment-options legend { padding: 0 var(--space-2); color: var(--navy); font-weight: 700; }
 .equipment-option { display: flex !important; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 !important; }
@@ -149,6 +153,7 @@ button:disabled { cursor: wait; opacity: .75; }
     .home-facts { right: 16px; bottom: 16px; left: 16px; grid-template-columns: 1fr; gap: 0; }
     .home-facts div { padding-top: 8px; }
     .studio-grid, .room-grid { grid-template-columns: 1fr; }
+    .dashboard-metrics { grid-template-columns: 1fr; }
     .studio-card, .room-card, .feature-panel { padding: var(--space-4); }
     .reservation-card { flex-direction: column; padding: var(--space-4); }
     .reservation-state { width: 100%; justify-items: start; }
