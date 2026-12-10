@@ -3,6 +3,7 @@ $pageTitle = 'Modifier la reservation #' . (int) $reservationId;
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card form-card">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; <span>Modifier</span></nav>
     <p class="eyebrow">RESERVATION #<?= (int) $reservationId ?></p>
     <h1>Modifier la r&eacute;servation</h1>
 

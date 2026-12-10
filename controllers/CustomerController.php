@@ -245,6 +245,61 @@ class CustomerController
         require __DIR__ . '/../views/customers/edit.php';
     }
 
+    public function deletedIndex(): void
+    {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+        $customers = Database::get()->query(
+            'SELECT id, name, contact_name, email, phone, deleted_at
+             FROM customer
+             WHERE deleted_at IS NOT NULL
+             ORDER BY deleted_at DESC, id DESC'
+        )->fetchAll();
+        require __DIR__ . '/../views/customers/deleted.php';
+    }
+
+    public function hardDelete(string $id): void
+    {
+        if (!AuthController::requireRoles(['administrateur'])) {
+            return;
+        }
+        if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
+            return;
+        }
+        $customerId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($customerId === false || $customerId < 1) {
+            $this->notFound();
+            return;
+        }
+        $db = Database::get();
+        $count = $db->prepare(
+            'SELECT COUNT(*) FROM orders WHERE customer_id = :customer_id'
+        );
+        $count->execute(['customer_id' => $customerId]);
+        if ((int) $count->fetchColumn() > 0) {
+            Flight::redirect('/clients/supprimes?suppression_bloquee=1');
+            return;
+        }
+        $statement = $db->prepare(
+            'DELETE FROM customer WHERE id = :id AND deleted_at IS NOT NULL'
+        );
+        $statement->execute(['id' => $customerId]);
+        if ($statement->rowCount() > 0) {
+            AuthController::writeAudit(
+                'suppression_definitive',
+                'customer',
+                $customerId,
+                (int) $_SESSION['user']['id']
+            );
+            Flight::redirect('/clients/supprimes?supprime=1');
+            return;
+        }
+        $this->notFound();
+    }
+
     public function delete(string $id): void
     {
         if (!AuthController::requireRoles(['administrateur'])) {

@@ -3,6 +3,7 @@ $pageTitle = 'Fiche client';
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; <span>Fiche</span></nav>
     <p class="eyebrow">FICHE CLIENT</p>
     <h1><?= htmlspecialchars($customer['name']) ?></h1>
 

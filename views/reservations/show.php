@@ -14,6 +14,7 @@ $originLabels = [
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; <span>Fiche</span></nav>
     <p class="eyebrow">RESERVATION #<?= (int) $reservation['id'] ?></p>
     <h1>D&eacute;tail de la r&eacute;servation</h1>
 
@@ -74,7 +75,16 @@ require __DIR__ . '/../partials/page_start.php';
                     &rarr;
                     <?= htmlspecialchars($statusLabels[$history['new_status']] ?? $history['new_status']) ?>
                     par <?= htmlspecialchars($history['user_name'] ?? 'Utilisateur supprimé') ?>
-                    le <?= htmlspecialchars($history['created_at']) ?>
+                    le <?php
+                    $historyDate = DateTimeImmutable::createFromFormat(
+                        'Y-m-d H:i:s',
+                        (string) $history['created_at'],
+                        new DateTimeZone('UTC')
+                    );
+                    echo htmlspecialchars($historyDate === false
+                        ? (string) $history['created_at']
+                        : $historyDate->setTimezone(new DateTimeZone('Indian/Antananarivo'))->format('Y-m-d H:i:s'));
+                    ?>
                 </li>
             <?php endforeach; ?>
         </ul>

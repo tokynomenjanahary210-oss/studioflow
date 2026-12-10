@@ -3,6 +3,7 @@ $pageTitle = 'Ajouter un client';
 require __DIR__ . '/../partials/page_start.php';
 ?>
 <main class="content-card form-card">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; <span>Créer</span></nav>
     <p class="eyebrow">GESTION DU STUDIO</p>
     <h1>Ajouter un client</h1>
 

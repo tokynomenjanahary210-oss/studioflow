@@ -5,6 +5,9 @@ require __DIR__ . '/../partials/page_start.php';
 <main class="content-card form-card">
     <p class="eyebrow">ADMINISTRATION</p>
     <h1>Prestations du studio</h1>
+    <nav class="breadcrumb" aria-label="Fil d’Ariane">
+        <a href="/">Accueil</a> &gt; <span>Prestations</span>
+    </nav>
     <p class="intro">Les prestations restent séparées de la location de salle. Aucun nom ni montant n’est ajouté par défaut ; renseigne les offres réelles du studio.</p>
 
     <?php if (($_GET['service_cree'] ?? '') === '1'): ?><p class="notice" role="status">La prestation a été créée.</p><?php endif; ?>
@@ -38,6 +41,36 @@ require __DIR__ . '/../partials/page_start.php';
             </p>
             <button type="submit">Créer la prestation</button>
         </form>
+        <?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?>
+            <section aria-labelledby="category-title">
+                <h2 id="category-title">Catégories</h2>
+                <form method="post" action="/admin/prestations" class="filter-form">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+                    <input type="hidden" name="action" value="create_category">
+                    <p><label for="category_name">Nom *</label><br>
+                        <input id="category_name" name="name" type="text" maxlength="100" required>
+                    </p>
+                    <p><label for="category_description">Description</label><br>
+                        <input id="category_description" name="description" type="text" maxlength="500">
+                    </p>
+                    <button class="button" type="submit">Créer la catégorie</button>
+                </form>
+                <?php foreach ($categories as $category): ?>
+                    <form method="post" action="/admin/prestations" class="filter-form">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+                        <input type="hidden" name="action" value="update_category">
+                        <input type="hidden" name="category_id_update" value="<?= (int) $category['id'] ?>">
+                        <p><label for="category_edit_<?= (int) $category['id'] ?>">Nom *</label><br>
+                            <input id="category_edit_<?= (int) $category['id'] ?>" name="name" type="text" maxlength="100" required value="<?= htmlspecialchars($category['name']) ?>">
+                        </p>
+                        <p><label for="category_desc_<?= (int) $category['id'] ?>">Description</label><br>
+                            <input id="category_desc_<?= (int) $category['id'] ?>" name="description" type="text" maxlength="500" value="<?= htmlspecialchars($category['description'] ?? '') ?>">
+                        </p>
+                        <button class="button button-outline" type="submit">Modifier</button>
+                    </form>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
     </section>
     <?php endif; ?>
 
@@ -79,6 +112,27 @@ require __DIR__ . '/../partials/page_start.php';
     <?php endif; ?>
 
     <h2>Catalogue des prestations</h2>
+    <form method="get" action="/admin/prestations" class="filter-form">
+        <p><label for="service_query">Recherche</label><br>
+            <input id="service_query" name="q" type="search" value="<?= htmlspecialchars($query) ?>" placeholder="Nom ou catégorie">
+        </p>
+        <p><label for="service_category">Catégorie</label><br>
+            <select id="service_category" name="category_id">
+                <option value="">Toutes</option>
+                <?php foreach ($categories as $category): ?>
+                    <option value="<?= (int) $category['id'] ?>" <?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>><?= htmlspecialchars($category['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </p>
+        <p><label for="service_sort">Tri</label><br>
+            <select id="service_sort" name="sort">
+                <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Nom</option>
+                <option value="category" <?= $sort === 'category' ? 'selected' : '' ?>>Catégorie</option>
+                <option value="status" <?= $sort === 'status' ? 'selected' : '' ?>>Statut</option>
+            </select>
+        </p>
+        <button class="button" type="submit">Afficher</button>
+    </form>
     <?php if ($services === []): ?>
         <div class="empty-state"><p>Aucune prestation n’est configurée pour le moment.</p></div>
     <?php else: ?>
@@ -87,16 +141,34 @@ require __DIR__ . '/../partials/page_start.php';
             <tbody><?php foreach ($services as $service): ?>
                 <tr>
                     <td><?= htmlspecialchars($service['category_name']) ?></td>
-                    <td><?= htmlspecialchars($service['name']) ?></td>
+                    <td><a href="/admin/prestations/<?= (int) $service['id'] ?>"><?= htmlspecialchars($service['name']) ?></a></td>
                     <td><?= htmlspecialchars($service['description'] ?? '—') ?></td>
                     <td><?= (int) $service['is_active'] === 1 ? 'Active' : 'Inactive' ?></td>
-                    <td><?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?><form method="post" action="/admin/prestations/<?= (int) $service['id'] ?>/statut" data-confirm="Changer le statut de cette prestation ?">
+                    <td><?php if (in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true)): ?><a class="button button-outline" href="/admin/prestations/<?= (int) $service['id'] ?>/modifier">Modifier</a>
+                    <form method="post" action="/admin/prestations/<?= (int) $service['id'] ?>/statut" data-confirm="Changer le statut de cette prestation ?">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
                         <button type="submit" class="button-outline"><?= (int) $service['is_active'] === 1 ? 'Désactiver' : 'Réactiver' ?></button>
                     </form><?php else: ?>Lecture seule<?php endif; ?></td>
                 </tr>
             <?php endforeach; ?></tbody>
         </table></div>
+    <?php endif; ?>
+
+    <?php if ($totalPages > 1): ?>
+        <nav class="pagination" aria-label="Pagination des prestations">
+            <?php
+            $params = array_filter([
+                'q' => $query,
+                'category_id' => $categoryId,
+                'sort' => $sort,
+                'dir' => strtolower($direction),
+            ], static fn ($value): bool => $value !== '' && $value !== null);
+            $suffix = $params !== [] ? '&' . http_build_query($params) : '';
+            ?>
+            <?php if ($page > 1): ?><a class="button button-outline" href="/admin/prestations?page=<?= $page - 1 ?><?= $suffix ?>">Précédente</a><?php endif; ?>
+            <span class="page-count">PAGE <?= $page ?> / <?= $totalPages ?> — <?= $totalServices ?> résultat(s)</span>
+            <?php if ($page < $totalPages): ?><a class="button button-outline" href="/admin/prestations?page=<?= $page + 1 ?><?= $suffix ?>">Suivante</a><?php endif; ?>
+        </nav>
     <?php endif; ?>
 
     <h2>Tarifs enregistrés</h2>

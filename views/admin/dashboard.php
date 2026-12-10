@@ -43,6 +43,33 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if ($chartRows === []): ?>
         <p>Aucune réservation dans la période sélectionnée.</p>
     <?php else: ?>
+        <?php
+        $chartMax = 1;
+        foreach ($chartRows as $chartRow) {
+            $chartMax = max($chartMax, (int) $chartRow['revenue']);
+        }
+        $chartWidth = 720;
+        $chartHeight = 240;
+        $barWidth = max(12, (int) (($chartWidth - 40) / count($chartRows)));
+        ?>
+        <figure aria-label="Graphique en barres du chiffre d’affaires par date">
+            <svg viewBox="0 0 <?= $chartWidth ?> <?= $chartHeight ?>" role="img" width="100%" height="240" style="background:#fff">
+                <?php foreach ($chartRows as $index => $chartRow): ?>
+                    <?php
+                    $barHeight = (int) round(((int) $chartRow['revenue'] / $chartMax) * 180);
+                    $x = 20 + $index * $barWidth;
+                    $y = 200 - $barHeight;
+                    ?>
+                    <rect x="<?= $x ?>" y="<?= $y ?>" width="<?= max(8, $barWidth - 8) ?>" height="<?= $barHeight ?>" fill="#2458C5">
+                        <title><?= htmlspecialchars($chartRow['session_date']) ?> : <?= number_format((int) $chartRow['revenue'], 0, ',', ' ') ?> Ar</title>
+                    </rect>
+                    <?php if (count($chartRows) <= 31): ?>
+                        <text x="<?= $x ?>" y="218" fill="#252525" font-size="10"><?= htmlspecialchars(substr($chartRow['session_date'], 5)) ?></text>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </svg>
+            <figcaption>Chiffre d’affaires par date. Barres adaptées aux montants du tableau ci-dessous.</figcaption>
+        </figure>
         <div class="table-wrap">
             <table class="customer-table">
                 <thead><tr><th>Date</th><th>Réservations</th><th>Chiffre d'affaires</th></tr></thead>

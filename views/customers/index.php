@@ -13,6 +13,9 @@ require __DIR__ . '/../partials/page_start.php';
                 <?php if (in_array($_SESSION['user']['role'] ?? '', ['gestionnaire', 'administrateur'], true)): ?>
                     <a class="button" href="/clients/nouveau">Ajouter un client</a>
                 <?php endif; ?>
+                <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
+                    <a class="button button-outline" href="/clients/supprimes">Clients supprimés</a>
+                <?php endif; ?>
             </div>
 
             <?php if (($_GET['created'] ?? '') === '1'): ?>

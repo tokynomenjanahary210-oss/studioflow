@@ -45,6 +45,8 @@ Flight::route('/', function () use ($root) {
 });
 
 Flight::route('/clients', [$customerController, 'index']);
+Flight::route('GET /clients/supprimes', [$customerController, 'deletedIndex']);
+Flight::route('POST /clients/supprimes/@id', [$customerController, 'hardDelete']);
 Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
 Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
 Flight::route('POST /clients/@id/supprimer', [$customerController, 'delete']);
@@ -66,6 +68,8 @@ Flight::route('POST /reservations/indisponibilites/@id/supprimer', [$reservation
 Flight::route('GET|POST /admin/tarifs', [$rateController, 'index']);
 Flight::route('POST /admin/tarifs/@scope/@id/supprimer', [$rateController, 'delete']);
 Flight::route('GET|POST /admin/prestations', [$serviceController, 'index']);
+Flight::route('GET /admin/prestations/@id', [$serviceController, 'show']);
+Flight::route('GET|POST /admin/prestations/@id/modifier', [$serviceController, 'edit']);
 Flight::route('GET /admin/tableau-de-bord', [$dashboardController, 'index']);
 Flight::route('POST /admin/prestations/@id/statut', [$serviceController, 'toggle']);
 Flight::route('GET /reservations/tarif', [$rateController, 'quote']);

@@ -284,6 +284,14 @@ class RateController
             Flight::redirect('/admin/tarifs?utilise=1');
             return;
         }
+        if ($statement->rowCount() > 0) {
+            AuthController::writeAudit(
+                'suppression_definitive',
+                $scope === 'building' ? 'building_rate' : 'room_rate',
+                $rateId,
+                (int) $_SESSION['user']['id']
+            );
+        }
         Flight::redirect('/admin/tarifs?deleted=1');
     }
 

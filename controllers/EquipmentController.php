@@ -144,6 +144,14 @@ class EquipmentController
             'DELETE FROM room_equipment WHERE room_id = :room_id AND equipment_id = :equipment_id'
         );
         $statement->execute(['room_id' => $roomId, 'equipment_id' => $equipmentId]);
+        if ($statement->rowCount() > 0) {
+            AuthController::writeAudit(
+                'suppression_definitive',
+                'room_equipment',
+                $roomId,
+                (int) $_SESSION['user']['id']
+            );
+        }
         Flight::redirect('/admin/equipements?misajour=1');
     }
 }

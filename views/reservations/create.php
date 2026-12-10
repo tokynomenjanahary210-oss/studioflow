@@ -10,6 +10,7 @@ if ($staffMode) {
 $selectedRoomId = $staffMode ? (string) $formData['room_id'] : (string) $room['id'];
 ?>
 <main class="content-card form-card">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; <span>Créer</span></nav>
     <p class="eyebrow"><?= $staffMode ? (($_SESSION['user']['role'] ?? '') === 'administrateur' ? 'ADMINISTRATION' : 'ESPACE GESTIONNAIRE') : 'DEMANDE EN LIGNE' ?></p>
     <h1>
         <?php if ($staffMode): ?>

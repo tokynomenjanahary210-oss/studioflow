@@ -1064,6 +1064,14 @@ class ReservationController
         }
         $statement = Database::get()->prepare('DELETE FROM availability_block WHERE id = :id');
         $statement->execute(['id' => $blockId]);
+        if ($statement->rowCount() > 0) {
+            AuthController::writeAudit(
+                'suppression_definitive',
+                'availability_block',
+                $blockId,
+                (int) $_SESSION['user']['id']
+            );
+        }
         Flight::redirect('/reservations/indisponibilites?deleted=1');
     }
 

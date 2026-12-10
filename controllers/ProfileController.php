@@ -53,6 +53,7 @@ class ProfileController
                 $value = $_POST[$field] ?? '';
                 $formData[$field] = is_string($value) ? trim($value) : $default;
             }
+            $formData['email'] = (string) $account['email'];
 
             if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
                 Flight::response()->status(403);
@@ -155,7 +156,10 @@ class ProfileController
                     }
                     if ($newPasswordHash !== null) {
                         $updatePassword = $db->prepare(
-                            'UPDATE user SET password_hash = :password_hash WHERE id = :id'
+                            'UPDATE user
+                             SET password_hash = :password_hash,
+                                 password_changed_at = CURRENT_TIMESTAMP
+                             WHERE id = :id'
                         );
                         $updatePassword->execute([
                             'password_hash' => $newPasswordHash,
@@ -184,6 +188,7 @@ class ProfileController
                     $db->commit();
                     if ($newPasswordHash !== null) {
                         AuthController::writeAudit('modification_mot_de_passe', 'user', $userId, $userId);
+                        $_SESSION['user']['password_changed_at'] = gmdate('Y-m-d H:i:s');
                     }
                     if ($emailChangeRequested) {
                         AuthController::createEmailVerification($userId, $pendingEmail);

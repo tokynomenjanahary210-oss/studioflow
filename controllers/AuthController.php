@@ -93,6 +93,25 @@ class AuthController
             return false;
         }
 
+        $statement = Database::get()->prepare(
+            'SELECT role, password_changed_at FROM user
+             WHERE id = :id AND deleted_at IS NULL'
+        );
+        $statement->execute(['id' => (int) $_SESSION['user']['id']]);
+        $account = $statement->fetch();
+        if ($account === false) {
+            unset($_SESSION['user']);
+            Flight::redirect('/connexion?besoin=connexion');
+            return false;
+        }
+        $_SESSION['user']['role'] = $account['role'];
+        if (isset($_SESSION['user']['password_changed_at'])
+            && $_SESSION['user']['password_changed_at'] !== ($account['password_changed_at'] ?? null)) {
+            unset($_SESSION['user']);
+            Flight::redirect('/connexion?besoin=connexion');
+            return false;
+        }
+
         if (!in_array($_SESSION['user']['role'], $allowedRoles, true)) {
             Flight::response()->status(403);
             require __DIR__ . '/../views/auth/forbidden.php';
@@ -257,7 +276,7 @@ class AuthController
             }
 
             $statement = Database::get()->prepare(
-                'SELECT id, name, email, password_hash, role
+                'SELECT id, name, email, password_hash, role, password_changed_at
                  FROM user
                  WHERE email = :email AND deleted_at IS NULL'
             );
@@ -278,6 +297,7 @@ class AuthController
                     'name' => $user['name'],
                     'email' => $user['email'],
                     'role' => $user['role'],
+                    'password_changed_at' => $user['password_changed_at'],
                 ];
                 $destination = $staffMode ? '/reservations?connexion=ok' : '/studios?connexion=ok';
                 Flight::redirect($destination);
@@ -371,7 +391,7 @@ class AuthController
                 if ($user !== false) {
                     $token = bin2hex(random_bytes(32));
                     $tokenHash = hash('sha256', $token);
-                    $expiresAt = (new DateTimeImmutable('+30 minutes'))->format('Y-m-d H:i:s');
+                    $expiresAt = (new DateTimeImmutable('+30 minutes', new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
                     $reset = $db->prepare(
                         'INSERT INTO password_reset (user_id, token_hash, expires_at)
                          VALUES (:user_id, :token_hash, :expires_at)'
@@ -449,7 +469,12 @@ class AuthController
                             ? PASSWORD_ARGON2ID
                             : PASSWORD_DEFAULT;
                         $hash = password_hash($formData['password'], $algorithm);
-                        $update = $db->prepare('UPDATE user SET password_hash = :hash WHERE id = :id');
+                        $update = $db->prepare(
+                            'UPDATE user
+                             SET password_hash = :hash,
+                                 password_changed_at = CURRENT_TIMESTAMP
+                             WHERE id = :id'
+                        );
                         $update->execute(['hash' => $hash, 'id' => (int) $reset['user_id']]);
                         $use = $db->prepare(
                             'UPDATE password_reset SET used_at = CURRENT_TIMESTAMP
@@ -484,7 +509,7 @@ class AuthController
     public static function createEmailVerification(int $userId, string $email): void
     {
         $token = bin2hex(random_bytes(32));
-        $expiresAt = (new DateTimeImmutable('+30 minutes'))->format('Y-m-d H:i:s');
+        $expiresAt = (new DateTimeImmutable('+30 minutes', new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
         $statement = Database::get()->prepare(
             'INSERT INTO email_verification (user_id, email, token_hash, expires_at)
              VALUES (:user_id, :email, :token_hash, :expires_at)'

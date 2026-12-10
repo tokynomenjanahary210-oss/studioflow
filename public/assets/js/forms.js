@@ -102,7 +102,27 @@ document.addEventListener('submit', function (event) {
         return;
     }
 
+    button.dataset.originalText = button.textContent;
     button.disabled = true;
     button.textContent = 'Envoi en cours…';
     button.setAttribute('aria-live', 'polite');
+});
+
+document.querySelectorAll('form.filter-form input[type="search"]').forEach(function (input) {
+    let timer = null;
+    input.addEventListener('input', function () {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+            input.form.submit();
+        }, 300);
+    });
+});
+
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('button[type="submit"]:disabled').forEach(function (button) {
+        button.disabled = false;
+        if (button.dataset.originalText) {
+            button.textContent = button.dataset.originalText;
+        }
+    });
 });

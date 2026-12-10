@@ -68,6 +68,10 @@ Les comptes de démonstration sont considérés comme vérifiés. Après une
 inscription, un nouveau compte reçoit un lien de vérification simulé dans
 `storage/mails.log`. Ce fichier ne doit pas être publié sur le serveur web.
 
+L'administrateur peut gérer les rôles depuis `/admin/roles` et consulter
+les actions sensibles depuis `/admin/journal`. Un changement de rôle est
+relé en base à chaque requête, même pour une session déjà ouverte.
+
 Pour tester la réinitialisation du mot de passe, ouvrir
 `/mot-de-passe-oublie`, puis copier depuis `storage/mails.log` le lien vers
 `/reinitialiser`. L'adresse de base des liens peut être modifiée avec la

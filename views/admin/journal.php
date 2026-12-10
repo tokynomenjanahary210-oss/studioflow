@@ -1,6 +1,13 @@
 <?php
 $pageTitle = 'Journal des actions';
 require __DIR__ . '/../partials/page_start.php';
+$utc = new DateTimeZone('UTC');
+$madagascar = new DateTimeZone('Indian/Antananarivo');
+function formatStudioDate(string $value, DateTimeZone $utc, DateTimeZone $madagascar): string
+{
+    $date = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $value, $utc);
+    return $date === false ? $value : $date->setTimezone($madagascar)->format('Y-m-d H:i:s');
+}
 ?>
 <main class="content-card">
     <p class="eyebrow">ADMINISTRATION</p>
@@ -35,7 +42,7 @@ require __DIR__ . '/../partials/page_start.php';
                 <tbody>
                 <?php foreach ($entries as $entry): ?>
                     <tr>
-                        <td><?= htmlspecialchars($entry['created_at']) ?></td>
+                        <td><?= htmlspecialchars(formatStudioDate((string) $entry['created_at'], $utc, $madagascar)) ?></td>
                         <td><?= htmlspecialchars($entry['user_name'] ?? 'Anonyme') ?></td>
                         <td><?= htmlspecialchars($entry['action']) ?></td>
                         <td><?= htmlspecialchars(($entry['target_type'] ?? '') . ($entry['target_id'] !== null ? ' #' . $entry['target_id'] : '')) ?></td>
