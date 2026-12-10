@@ -126,6 +126,15 @@ class ReservationController
         if (!AuthController::requireRoles(['utilisateur'])) {
             return;
         }
+        $verification = Database::get()->prepare(
+            'SELECT email_verified_at FROM user WHERE id = :id AND deleted_at IS NULL'
+        );
+        $verification->execute(['id' => (int) $_SESSION['user']['id']]);
+        $verified = $verification->fetchColumn();
+        if ($verified === false || $verified === null) {
+            Flight::redirect('/mon-compte?verification_requise=1');
+            return;
+        }
 
         $roomId = filter_var($roomId, FILTER_VALIDATE_INT);
         if ($roomId === false || $roomId < 1) {
@@ -538,6 +547,16 @@ class ReservationController
         $serviceStatement->execute(['order_id' => $reservationId]);
         $services = $serviceStatement->fetchAll();
 
+        $historyStatement = $db->prepare(
+            'SELECT h.old_status, h.new_status, h.created_at, u.name AS user_name
+             FROM order_status_history AS h
+             LEFT JOIN user AS u ON u.id = h.user_id
+             WHERE h.order_id = :order_id
+             ORDER BY h.created_at ASC, h.id ASC'
+        );
+        $historyStatement->execute(['order_id' => $reservationId]);
+        $statusHistory = $historyStatement->fetchAll();
+
         require __DIR__ . '/../views/reservations/show.php';
     }
 
@@ -792,20 +811,41 @@ class ReservationController
             return;
         }
 
-        $update = $db->prepare(
-            'UPDATE orders
-             SET status = :status,
-                 status_changed_at = CURRENT_TIMESTAMP,
-                 status_changed_by = :user_id
-             WHERE id = :id AND deleted_at IS NULL'
-        );
-        $update->execute([
-            'status' => $newStatus,
-            'user_id' => (int) $_SESSION['user']['id'],
-            'id' => $reservationId,
-        ]);
-
-        if ($update->rowCount() === 0) {
+        try {
+            $db->beginTransaction();
+            $update = $db->prepare(
+                'UPDATE orders
+                 SET status = :status,
+                     status_changed_at = CURRENT_TIMESTAMP,
+                     status_changed_by = :user_id
+                 WHERE id = :id AND deleted_at IS NULL'
+            );
+            $update->execute([
+                'status' => $newStatus,
+                'user_id' => (int) $_SESSION['user']['id'],
+                'id' => $reservationId,
+            ]);
+            if ($update->rowCount() === 0) {
+                $db->rollBack();
+                Flight::redirect('/reservations?deja_traitee=1');
+                return;
+            }
+            $history = $db->prepare(
+                'INSERT INTO order_status_history
+                 (order_id, old_status, new_status, user_id)
+                 VALUES (:order_id, :old_status, :new_status, :user_id)'
+            );
+            $history->execute([
+                'order_id' => $reservationId,
+                'old_status' => (string) $currentStatus,
+                'new_status' => (string) $newStatus,
+                'user_id' => (int) $_SESSION['user']['id'],
+            ]);
+            $db->commit();
+        } catch (PDOException $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             Flight::redirect('/reservations?deja_traitee=1');
             return;
         }
@@ -830,19 +870,57 @@ class ReservationController
             return;
         }
 
-        $statement = Database::get()->prepare(
-            'UPDATE orders SET status = \'annulee\'
-             WHERE id = :id AND status = \'en_attente\' AND deleted_at IS NULL
-               AND customer_id IN (
-                   SELECT id FROM customer
-                   WHERE user_id = :user_id AND deleted_at IS NULL
-               )'
+        $db = Database::get();
+        $statement = $db->prepare(
+            'SELECT o.status
+             FROM orders AS o
+             JOIN customer AS c ON c.id = o.customer_id
+             WHERE o.id = :id AND o.status = \'en_attente\' AND o.deleted_at IS NULL
+               AND c.user_id = :user_id AND c.deleted_at IS NULL'
         );
         $statement->execute([
             'id' => $reservationId,
             'user_id' => (int) $_SESSION['user']['id'],
         ]);
-        Flight::redirect($statement->rowCount() === 1
+        $currentStatus = $statement->fetchColumn();
+        if ($currentStatus === false) {
+            Flight::redirect('/reservations?annulation_impossible=1');
+            return;
+        }
+        try {
+            $db->beginTransaction();
+            $update = $db->prepare(
+                'UPDATE orders SET status = \'annulee\',
+                     status_changed_at = CURRENT_TIMESTAMP,
+                     status_changed_by = :user_id
+                 WHERE id = :id AND status = \'en_attente\' AND deleted_at IS NULL'
+            );
+            $update->execute([
+                'id' => $reservationId,
+                'user_id' => (int) $_SESSION['user']['id'],
+            ]);
+            $updated = $update->rowCount() === 1;
+            if ($updated) {
+                $history = $db->prepare(
+                    'INSERT INTO order_status_history
+                     (order_id, old_status, new_status, user_id)
+                     VALUES (:order_id, \'en_attente\', \'annulee\', :user_id)'
+                );
+                $history->execute([
+                    'order_id' => $reservationId,
+                    'user_id' => (int) $_SESSION['user']['id'],
+                ]);
+                $db->commit();
+            } else {
+                $db->rollBack();
+            }
+        } catch (PDOException $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $updated = false;
+        }
+        Flight::redirect($updated
             ? '/reservations?annulee=1'
             : '/reservations?annulation_impossible=1');
     }

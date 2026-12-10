@@ -288,6 +288,12 @@ class CustomerController
             $this->notFound();
             return;
         }
+        AuthController::writeAudit(
+            'suppression_logique',
+            'customer',
+            $customerId,
+            (int) $_SESSION['user']['id']
+        );
 
         Flight::redirect('/clients?deleted=1');
     }

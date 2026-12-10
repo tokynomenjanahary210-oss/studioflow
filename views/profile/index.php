@@ -19,6 +19,19 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if (($_GET['enregistre'] ?? '') === '1'): ?>
         <p class="notice" role="status">Ton profil a été enregistré.</p>
     <?php endif; ?>
+    <?php if (($_GET['verification'] ?? '') === 'envoyee'): ?>
+        <p class="notice" role="status">Un nouveau lien de vérification a été demandé.</p>
+    <?php endif; ?>
+    <?php if (($_GET['verification_requise'] ?? '') === '1'): ?>
+        <p class="notice" role="alert">Vérifie ton adresse e-mail avant de créer une réservation.</p>
+    <?php endif; ?>
+    <?php if (($account['email_verified_at'] ?? null) === null): ?>
+        <p class="notice" role="alert">Ton adresse e-mail n’est pas encore vérifiée. Tu ne peux pas réserver.</p>
+        <form method="post" action="/renvoyer-verification">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::csrfToken()) ?>">
+            <button class="button button-outline" type="submit">Renvoyer le lien</button>
+        </form>
+    <?php endif; ?>
     <?php if ($errors !== []): ?>
         <div role="alert"><p>Vérifie les informations suivantes :</p><ul>
             <?php foreach ($errors as $error): ?><li><?= htmlspecialchars($error) ?></li><?php endforeach; ?>
@@ -38,7 +51,11 @@ require __DIR__ . '/../partials/page_start.php';
             <input id="contact_name" name="contact_name" type="text" required autocomplete="name" value="<?= htmlspecialchars($formData['contact_name']) ?>">
         </p>
         <p><label for="email">E-mail du compte *</label><br>
-            <input id="email" name="email" type="email" required autocomplete="email" value="<?= htmlspecialchars($formData['email']) ?>">
+            <input id="email" name="email" type="email" readonly autocomplete="email" value="<?= htmlspecialchars($formData['email']) ?>">
+        </p>
+        <p><label for="pending_email">Nouvelle adresse e-mail (facultative)</label><br>
+            <input id="pending_email" name="pending_email" type="email" autocomplete="email" value="<?= htmlspecialchars($account['pending_email'] ?? '') ?>">
+            <span>L’adresse actuelle reste active jusqu’à confirmation du lien envoyé à la nouvelle adresse.</span>
         </p>
         <p><label for="phone">Téléphone</label><br>
             <input id="phone" name="phone" type="tel" autocomplete="tel" value="<?= htmlspecialchars($formData['phone']) ?>">

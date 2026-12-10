@@ -64,6 +64,16 @@ Les mots de passe sont definis dans `database/seed.sql`. Ils sont fictifs.
 
 Seuls les roles `utilisateur`, `gestionnaire` et `administrateur` sont admis.
 
+Les comptes de démonstration sont considérés comme vérifiés. Après une
+inscription, un nouveau compte reçoit un lien de vérification simulé dans
+`storage/mails.log`. Ce fichier ne doit pas être publié sur le serveur web.
+
+Pour tester la réinitialisation du mot de passe, ouvrir
+`/mot-de-passe-oublie`, puis copier depuis `storage/mails.log` le lien vers
+`/reinitialiser`. L'adresse de base des liens peut être modifiée avec la
+variable d'environnement `STUDIOFLOW_BASE_URL` (par défaut
+`http://localhost:8000`).
+
 ## Structure
 
 - `public/` : point d'entree HTTP et ressources publiques.

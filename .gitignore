@@ -8,3 +8,4 @@ vendor/
 .env.*
 !.env.example
 composer.phar
+storage/mails.log

@@ -14,6 +14,7 @@ require_once $root . '/controllers/ReservationController.php';
 require_once $root . '/controllers/RateController.php';
 require_once $root . '/controllers/ServiceController.php';
 require_once $root . '/controllers/DashboardController.php';
+require_once $root . '/controllers/AdminController.php';
 
 $customerController = new CustomerController();
 $authController = new AuthController();
@@ -24,6 +25,7 @@ $reservationController = new ReservationController();
 $rateController = new RateController();
 $serviceController = new ServiceController();
 $dashboardController = new DashboardController();
+$adminController = new AdminController();
 
 AuthController::startSession();
 
@@ -71,5 +73,11 @@ Flight::route('GET|POST /inscription', [$authController, 'register']);
 Flight::route('GET|POST /connexion', [$authController, 'login']);
 Flight::route('GET|POST /connexion/equipe', [$authController, 'staffLogin']);
 Flight::route('POST /deconnexion', [$authController, 'logout']);
+Flight::route('GET|POST /mot-de-passe-oublie', [$authController, 'forgotPassword']);
+Flight::route('GET|POST /reinitialiser', [$authController, 'resetPassword']);
+Flight::route('GET /verifier-email', [$authController, 'verifyEmail']);
+Flight::route('POST /renvoyer-verification', [$authController, 'resendVerification']);
+Flight::route('GET|POST /admin/roles', [$adminController, 'roles']);
+Flight::route('GET /admin/journal', [$adminController, 'journal']);
 
 Flight::start();

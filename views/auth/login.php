@@ -17,6 +17,9 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if (($_GET['inscription'] ?? '') === 'ok'): ?>
         <p class="notice" role="status">Ton compte a été créé. Tu peux te connecter.</p>
     <?php endif; ?>
+    <?php if (($_GET['motdepasse'] ?? '') === 'ok'): ?>
+        <p class="notice" role="status">Ton mot de passe a été changé. Tu peux te connecter.</p>
+    <?php endif; ?>
 
     <?php if ($errors !== []): ?>
         <div role="alert">
@@ -40,7 +43,9 @@ require __DIR__ . '/../partials/page_start.php';
 
     <?php if ($loginMode === 'staff'): ?>
         <p><a href="/connexion">Connexion client</a></p>
+        <p><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
     <?php else: ?>
+        <p><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
         <p><a href="/inscription">Créer un compte client</a></p>
         <p><a href="/connexion/equipe">Connexion administrateur ou gestionnaire</a></p>
     <?php endif; ?>

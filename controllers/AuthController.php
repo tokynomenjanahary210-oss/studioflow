@@ -2,9 +2,48 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/Config.php';
 
 class AuthController
 {
+    public static function writeAudit(
+        string $action,
+        ?string $targetType = null,
+        ?int $targetId = null,
+        ?int $userId = null
+    ): void {
+        $ipAddress = is_string($_SERVER['REMOTE_ADDR'] ?? null)
+            ? substr(trim((string) $_SERVER['REMOTE_ADDR']), 0, 45)
+            : 'unknown';
+        $statement = Database::get()->prepare(
+            'INSERT INTO audit_log (user_id, action, target_type, target_id, ip_address)
+             VALUES (:user_id, :action, :target_type, :target_id, :ip_address)'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'action' => $action,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'ip_address' => $ipAddress,
+        ]);
+    }
+
+    public static function writeMail(string $subject, string $address, string $body): void
+    {
+        $root = dirname(__DIR__);
+        $storage = $root . '/storage';
+        if (!is_dir($storage)) {
+            mkdir($storage, 0775, true);
+        }
+        $line = sprintf(
+            "[%s]\nÀ: %s\nObjet: %s\n%s\n\n",
+            date('Y-m-d H:i:s'),
+            $address,
+            $subject,
+            $body
+        );
+        file_put_contents($storage . '/mails.log', $line, FILE_APPEND | LOCK_EX);
+    }
     public static function csrfToken(): string
     {
         if (!isset($_SESSION['csrf_token'])) {
@@ -147,6 +186,7 @@ class AuthController
                             'phone' => $formData['phone'] !== '' ? $formData['phone'] : null,
                         ]);
                         $db->commit();
+                        self::createEmailVerification($userId, $formData['email']);
                     } catch (PDOException $exception) {
                         if ($db->inTransaction()) {
                             $db->rollBack();
@@ -209,6 +249,7 @@ class AuthController
             $emailKey = strtolower($formData['email']);
             $ipAddress = $this->loginAttemptIp();
             if ($this->loginAttemptCount($emailKey, $ipAddress) >= 5) {
+                self::writeAudit('connexion_echec', 'user', null, null);
                 $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
                 Flight::response()->status(422);
                 require __DIR__ . '/../views/auth/login.php';
@@ -244,6 +285,7 @@ class AuthController
             }
 
             $this->recordLoginAttempt($emailKey, $ipAddress);
+            self::writeAudit('connexion_echec', 'user', null, $user !== false ? (int) $user['id'] : null);
             $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
             Flight::response()->status(422);
         }
@@ -287,6 +329,275 @@ class AuthController
              WHERE email = :email AND ip_address = :ip_address'
         );
         $statement->execute(['email' => $email, 'ip_address' => $ipAddress]);
+    }
+
+    public function forgotPassword(): void
+    {
+        $formData = ['email' => ''];
+        $sent = false;
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+            $formData['email'] = is_string($_POST['email'] ?? null)
+                ? trim((string) $_POST['email'])
+                : '';
+            $email = strtolower($formData['email']);
+            $ipAddress = $this->loginAttemptIp();
+            $db = Database::get();
+
+            $count = $db->prepare(
+                'SELECT COUNT(*) FROM password_reset_request
+                 WHERE email = :email AND ip_address = :ip_address
+                   AND created_at >= datetime(\'now\', \'-15 minutes\')'
+            );
+            $count->execute(['email' => $email, 'ip_address' => $ipAddress]);
+            $requestAllowed = (int) $count->fetchColumn() < 3;
+
+            $insertRequest = $db->prepare(
+                'INSERT INTO password_reset_request (email, ip_address) VALUES (:email, :ip_address)'
+            );
+            $insertRequest->execute(['email' => $email, 'ip_address' => $ipAddress]);
+
+            if ($requestAllowed) {
+                $statement = $db->prepare(
+                    'SELECT id FROM user WHERE email = :email AND deleted_at IS NULL'
+                );
+                $statement->execute(['email' => $formData['email']]);
+                $user = $statement->fetch();
+                if ($user !== false) {
+                    $token = bin2hex(random_bytes(32));
+                    $tokenHash = hash('sha256', $token);
+                    $expiresAt = (new DateTimeImmutable('+30 minutes'))->format('Y-m-d H:i:s');
+                    $reset = $db->prepare(
+                        'INSERT INTO password_reset (user_id, token_hash, expires_at)
+                         VALUES (:user_id, :token_hash, :expires_at)'
+                    );
+                    $reset->execute([
+                        'user_id' => (int) $user['id'],
+                        'token_hash' => $tokenHash,
+                        'expires_at' => $expiresAt,
+                    ]);
+                    $link = Config::baseUrl() . '/reinitialiser?token=' . urlencode($token);
+                    self::writeMail(
+                        'Réinitialisation du mot de passe StudioFlow',
+                        $formData['email'],
+                        "Voici ton lien de réinitialisation (valide 30 minutes) :\n" . $link
+                    );
+                }
+            }
+            $sent = true;
+        }
+
+        require __DIR__ . '/../views/auth/forgot.php';
+    }
+
+    public function resetPassword(): void
+    {
+        $token = is_string($_GET['token'] ?? null) ? trim((string) $_GET['token']) : '';
+        $formData = ['password' => '', 'password_confirmation' => ''];
+        $errors = [];
+        $validToken = $token !== '' && preg_match('/^[a-f0-9]{64}$/', $token) === 1;
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+                Flight::response()->status(403);
+                require __DIR__ . '/../views/auth/forbidden.php';
+                return;
+            }
+            $token = is_string($_POST['token'] ?? null) ? trim((string) $_POST['token']) : '';
+            $validToken = $token !== '' && preg_match('/^[a-f0-9]{64}$/', $token) === 1;
+            $formData['password'] = is_string($_POST['password'] ?? null) ? (string) $_POST['password'] : '';
+            $formData['password_confirmation'] = is_string($_POST['password_confirmation'] ?? null)
+                ? (string) $_POST['password_confirmation']
+                : '';
+
+            if ($formData['password'] === '') {
+                $errors[] = 'Le nouveau mot de passe est obligatoire.';
+            } elseif ($formData['password'] !== $formData['password_confirmation']) {
+                $errors[] = 'Les deux mots de passe ne correspondent pas.';
+            } elseif (strlen($formData['password']) > 72) {
+                $errors[] = 'Le mot de passe ne doit pas dépasser 72 octets.';
+            } elseif ((function_exists('mb_strlen') ? mb_strlen($formData['password'], 'UTF-8') : strlen($formData['password'])) < 8) {
+                $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+            }
+
+            if ($errors === []) {
+                $db = Database::get();
+                $tokenHash = hash('sha256', $token);
+                $statement = $db->prepare(
+                    'SELECT pr.id, pr.user_id
+                     FROM password_reset AS pr
+                     JOIN user AS u ON u.id = pr.user_id
+                     WHERE pr.token_hash = :token_hash
+                       AND pr.used_at IS NULL
+                       AND pr.expires_at >= datetime(\'now\')
+                       AND u.deleted_at IS NULL'
+                );
+                $statement->execute(['token_hash' => $tokenHash]);
+                $reset = $statement->fetch();
+                if ($reset === false) {
+                    $errors[] = 'Ce lien est expiré ou déjà utilisé.';
+                    Flight::response()->status(422);
+                } else {
+                    try {
+                        $db->beginTransaction();
+                        $algorithm = in_array('argon2id', password_algos(), true)
+                            ? PASSWORD_ARGON2ID
+                            : PASSWORD_DEFAULT;
+                        $hash = password_hash($formData['password'], $algorithm);
+                        $update = $db->prepare('UPDATE user SET password_hash = :hash WHERE id = :id');
+                        $update->execute(['hash' => $hash, 'id' => (int) $reset['user_id']]);
+                        $use = $db->prepare(
+                            'UPDATE password_reset SET used_at = CURRENT_TIMESTAMP
+                             WHERE id = :id'
+                        );
+                        $use->execute(['id' => (int) $reset['id']]);
+                        $invalidate = $db->prepare(
+                            'UPDATE password_reset SET used_at = CURRENT_TIMESTAMP
+                             WHERE user_id = :user_id AND used_at IS NULL'
+                        );
+                        $invalidate->execute(['user_id' => (int) $reset['user_id']]);
+                        $db->commit();
+                        self::writeAudit('reinitialisation_mot_de_passe', 'user', (int) $reset['user_id'], (int) $reset['user_id']);
+                        Flight::redirect('/connexion?motdepasse=ok');
+                        return;
+                    } catch (PDOException $exception) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        $errors[] = 'Le mot de passe n’a pas pu être réinitialisé.';
+                        Flight::response()->status(422);
+                    }
+                }
+            } else {
+                Flight::response()->status(422);
+            }
+        }
+
+        require __DIR__ . '/../views/auth/reset.php';
+    }
+
+    public static function createEmailVerification(int $userId, string $email): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $expiresAt = (new DateTimeImmutable('+30 minutes'))->format('Y-m-d H:i:s');
+        $statement = Database::get()->prepare(
+            'INSERT INTO email_verification (user_id, email, token_hash, expires_at)
+             VALUES (:user_id, :email, :token_hash, :expires_at)'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'email' => $email,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => $expiresAt,
+        ]);
+        $link = Config::baseUrl() . '/verifier-email?token=' . urlencode($token);
+        self::writeMail(
+            'Vérification de l’adresse e-mail StudioFlow',
+            $email,
+            "Clique sur ce lien pour vérifier ton adresse (valide 30 minutes) :\n" . $link
+        );
+    }
+
+    public function verifyEmail(): void
+    {
+        $token = is_string($_GET['token'] ?? null) ? trim((string) $_GET['token']) : '';
+        $message = 'Ce lien est invalide, expiré ou déjà utilisé.';
+        $success = false;
+        if (preg_match('/^[a-f0-9]{64}$/', $token) === 1) {
+            $db = Database::get();
+            $statement = $db->prepare(
+                'SELECT id, user_id, email FROM email_verification
+                 WHERE token_hash = :token_hash
+                   AND used_at IS NULL
+                   AND expires_at >= datetime(\'now\')'
+            );
+            $statement->execute(['token_hash' => hash('sha256', $token)]);
+            $verification = $statement->fetch();
+            if ($verification !== false) {
+                $usedEmail = $db->prepare(
+                    'SELECT id FROM user
+                     WHERE email = :email AND id <> :user_id AND deleted_at IS NULL'
+                );
+                $usedEmail->execute([
+                    'email' => $verification['email'],
+                    'user_id' => (int) $verification['user_id'],
+                ]);
+                if ($usedEmail->fetch() === false) {
+                    try {
+                        $db->beginTransaction();
+                        $updateUser = $db->prepare(
+                            'UPDATE user
+                             SET email = :email,
+                                 pending_email = NULL,
+                                 email_verified_at = CURRENT_TIMESTAMP
+                             WHERE id = :id'
+                        );
+                        $updateUser->execute([
+                            'email' => $verification['email'],
+                            'id' => (int) $verification['user_id'],
+                        ]);
+                        $updateCustomer = $db->prepare(
+                            'UPDATE customer SET email = :email
+                             WHERE user_id = :user_id'
+                        );
+                        $updateCustomer->execute([
+                            'email' => $verification['email'],
+                            'user_id' => (int) $verification['user_id'],
+                        ]);
+                        $use = $db->prepare(
+                            'UPDATE email_verification SET used_at = CURRENT_TIMESTAMP
+                             WHERE id = :id'
+                        );
+                        $use->execute(['id' => (int) $verification['id']]);
+                        $db->commit();
+                        self::writeAudit('confirmation_adresse_email', 'user', (int) $verification['user_id'], (int) $verification['user_id']);
+                        $message = 'Adresse e-mail vérifiée avec succès.';
+                        $success = true;
+                    } catch (PDOException $exception) {
+                        if ($db->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        $message = 'La vérification n’a pas pu être enregistrée.';
+                    }
+                } else {
+                    $message = 'Cette adresse est déjà utilisée par un autre compte.';
+                }
+            }
+        }
+        require __DIR__ . '/../views/auth/verify.php';
+    }
+
+    public function resendVerification(): void
+    {
+        if (!self::requireSignedIn()) {
+            return;
+        }
+        if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
+            Flight::response()->status(403);
+            require __DIR__ . '/../views/auth/forbidden.php';
+            return;
+        }
+        $db = Database::get();
+        $userId = (int) $_SESSION['user']['id'];
+        $statement = $db->prepare('SELECT email FROM user WHERE id = :id AND deleted_at IS NULL');
+        $statement->execute(['id' => $userId]);
+        $user = $statement->fetch();
+        if ($user !== false) {
+            $count = $db->prepare(
+                'SELECT COUNT(*) FROM email_verification
+                 WHERE user_id = :user_id AND created_at >= datetime(\'now\', \'-15 minutes\')'
+            );
+            $count->execute(['user_id' => $userId]);
+            if ((int) $count->fetchColumn() < 3) {
+                self::createEmailVerification($userId, $user['email']);
+            }
+        }
+        Flight::redirect('/mon-compte?verification=envoyee');
     }
 
     public function logout(): void

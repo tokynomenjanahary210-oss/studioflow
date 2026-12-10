@@ -63,6 +63,23 @@ require __DIR__ . '/../partials/page_start.php';
         </ul>
     <?php endif; ?>
 
+    <h2>Historique des statuts</h2>
+    <?php if ($statusHistory === []): ?>
+        <p>Aucun changement de statut enregistré.</p>
+    <?php else: ?>
+        <ul>
+            <?php foreach ($statusHistory as $history): ?>
+                <li>
+                    <?= htmlspecialchars($statusLabels[$history['old_status']] ?? $history['old_status']) ?>
+                    &rarr;
+                    <?= htmlspecialchars($statusLabels[$history['new_status']] ?? $history['new_status']) ?>
+                    par <?= htmlspecialchars($history['user_name'] ?? 'Utilisateur supprimé') ?>
+                    le <?= htmlspecialchars($history['created_at']) ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
     <h2>Prestations</h2>
     <?php if ($services === []): ?>
         <p>Aucune prestation selectionnee.</p>

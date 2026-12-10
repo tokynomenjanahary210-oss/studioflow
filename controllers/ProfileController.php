@@ -14,7 +14,10 @@ class ProfileController
         $db = Database::get();
         $userId = (int) $_SESSION['user']['id'];
         $isStaff = in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true);
-        $nameStatement = $db->prepare('SELECT name, email FROM user WHERE id = :id AND deleted_at IS NULL');
+        $nameStatement = $db->prepare(
+            'SELECT name, email, pending_email, email_verified_at
+             FROM user WHERE id = :id AND deleted_at IS NULL'
+        );
         $nameStatement->execute(['id' => $userId]);
         $account = $nameStatement->fetch();
         if ($account === false) {
@@ -65,22 +68,6 @@ class ProfileController
             if (!$isStaff && $formData['contact_name'] === '') {
                 $errors[] = 'Le nom de contact est obligatoire.';
             }
-            if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
-                $errors[] = 'L’adresse e-mail n’est pas valide.';
-            } else {
-                $emailCheck = $db->prepare(
-                    'SELECT id FROM user
-                     WHERE email = :email AND id <> :user_id AND deleted_at IS NULL'
-                );
-                $emailCheck->execute([
-                    'email' => $formData['email'],
-                    'user_id' => $userId,
-                ]);
-                if ($emailCheck->fetch() !== false) {
-                    $errors[] = 'Cette adresse e-mail est déjà utilisée.';
-                }
-            }
-
             $currentPassword = is_string($_POST['current_password'] ?? null)
                 ? $_POST['current_password']
                 : '';
@@ -90,7 +77,37 @@ class ProfileController
             $newPasswordConfirmation = is_string($_POST['new_password_confirmation'] ?? null)
                 ? $_POST['new_password_confirmation']
                 : '';
-            $passwordRequested = $currentPassword !== '' || $newPassword !== '' || $newPasswordConfirmation !== '';
+            $pendingEmail = is_string($_POST['pending_email'] ?? null)
+                ? strtolower(trim((string) $_POST['pending_email']))
+                : '';
+            $emailChangeRequested = $pendingEmail !== '' && $pendingEmail !== strtolower((string) $account['email']);
+            if ($emailChangeRequested) {
+                if (filter_var($pendingEmail, FILTER_VALIDATE_EMAIL) === false) {
+                    $errors[] = 'La nouvelle adresse e-mail n’est pas valide.';
+                } else {
+                    $emailCheck = $db->prepare(
+                        'SELECT id FROM user
+                         WHERE email = :email AND id <> :user_id AND deleted_at IS NULL'
+                    );
+                    $emailCheck->execute(['email' => $pendingEmail, 'user_id' => $userId]);
+                    if ($emailCheck->fetch() !== false) {
+                        $errors[] = 'Cette adresse e-mail est déjà utilisée.';
+                    }
+                    $passwordCheck = $db->prepare(
+                        'SELECT password_hash FROM user WHERE id = :id AND deleted_at IS NULL'
+                    );
+                    $passwordCheck->execute(['id' => $userId]);
+                    $passwordRow = $passwordCheck->fetch();
+                    if ($passwordRow === false || !password_verify($currentPassword, $passwordRow['password_hash'])) {
+                        $errors[] = 'Le mot de passe actuel est incorrect.';
+                    }
+                }
+            }
+
+            if ($emailChangeRequested && $currentPassword === '') {
+                $errors[] = 'Saisis ton mot de passe actuel pour changer l’adresse e-mail.';
+            }
+            $passwordRequested = $newPassword !== '' || $newPasswordConfirmation !== '';
             $newPasswordHash = null;
             if ($passwordRequested) {
                 $passwordStatement = $db->prepare(
@@ -121,13 +138,21 @@ class ProfileController
                 try {
                     $db->beginTransaction();
                     $updateEmail = $db->prepare(
-                        'UPDATE user SET name = :name, email = :email WHERE id = :id'
+                        'UPDATE user SET name = :name WHERE id = :id'
                     );
                     $updateEmail->execute([
                         'name' => $formData['name'],
-                        'email' => $formData['email'],
                         'id' => $userId,
                     ]);
+                    if ($emailChangeRequested) {
+                        $pending = $db->prepare(
+                            'UPDATE user SET pending_email = :pending_email WHERE id = :id'
+                        );
+                        $pending->execute([
+                            'pending_email' => $pendingEmail,
+                            'id' => $userId,
+                        ]);
+                    }
                     if ($newPasswordHash !== null) {
                         $updatePassword = $db->prepare(
                             'UPDATE user SET password_hash = :password_hash WHERE id = :id'
@@ -157,6 +182,13 @@ class ProfileController
                         ]);
                     }
                     $db->commit();
+                    if ($newPasswordHash !== null) {
+                        AuthController::writeAudit('modification_mot_de_passe', 'user', $userId, $userId);
+                    }
+                    if ($emailChangeRequested) {
+                        AuthController::createEmailVerification($userId, $pendingEmail);
+                        AuthController::writeAudit('demande_changement_adresse_email', 'user', $userId, $userId);
+                    }
                     $_SESSION['user']['name'] = $formData['name'];
                     $_SESSION['user']['email'] = $formData['email'];
                     Flight::redirect('/mon-compte?enregistre=1');

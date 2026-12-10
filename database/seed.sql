@@ -2,11 +2,15 @@
 -- Mot de passe de tous les comptes de démonstration : motdepasse123
 PRAGMA foreign_keys = ON;
 
+UPDATE user SET email_verified_at = COALESCE(email_verified_at, created_at);
+
 INSERT INTO user (id, name, email, password_hash, role, created_at) VALUES
  (1, 'Admin StudioFlow',  'admin@studioflow.test',        '$2y$10$f8QhC85kb1kaySVYVXRk7.P32QAt/so.LYpXGJ02dIdMCIsKMJDFK', 'administrateur', '2026-11-01 08:00:00'),
  (2, 'Rivo Gestionnaire', 'gestionnaire@studioflow.test', '$2y$10$f8QhC85kb1kaySVYVXRk7.P32QAt/so.LYpXGJ02dIdMCIsKMJDFK', 'gestionnaire',   '2026-11-01 08:05:00'),
  (3, 'Lalaina Employée',  'employe@studioflow.test',      '$2y$10$f8QhC85kb1kaySVYVXRk7.P32QAt/so.LYpXGJ02dIdMCIsKMJDFK', 'utilisateur',    '2026-11-02 09:00:00'),
  (4, 'Hery Employé',      'hery@studioflow.test',         '$2y$10$f8QhC85kb1kaySVYVXRk7.P32QAt/so.LYpXGJ02dIdMCIsKMJDFK', 'utilisateur',    '2026-11-03 09:30:00');
+
+UPDATE user SET email_verified_at = COALESCE(email_verified_at, created_at);
 
 INSERT INTO category (id, name, description) VALUES
  (1, 'Répétition',            'Salles pour répéter en groupe'),
