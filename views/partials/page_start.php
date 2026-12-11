@@ -30,17 +30,20 @@ $pageTitle = $pageTitle ?? 'StudioFlow';
                     <a class="button button-outline" href="/admin/tableau-de-bord">Tableau de bord</a>
                     <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
                     <a class="button button-outline" href="/clients">Gérer les clients</a>
+                    <a class="button button-outline" href="/produits">Gérer les produits</a>
                     <a class="button button-outline" href="/admin/equipements">Gérer les instruments</a>
                     <a class="button button-outline" href="/admin/tarifs">Gérer les tarifs</a>
                     <a class="button button-outline" href="/admin/prestations">Gérer les prestations</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
                     <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Mes réservations</a>
+                    <a class="button button-outline" href="/produits">Catalogue</a>
                     <a class="button button-outline" href="/admin/prestations">Prestations</a>
                 <?php elseif (($_SESSION['user']['role'] ?? '') === 'gestionnaire'): ?>
                     <a class="button button-outline" href="/mon-compte">Mon profil</a>
                     <a class="button button-outline" href="/reservations">Réservations</a>
                     <a class="button button-outline" href="/clients">Clients</a>
+                    <a class="button button-outline" href="/produits">Produits</a>
                     <a class="button button-outline" href="/reservations/indisponibilites">Indisponibilités</a>
                     <a class="button button-outline" href="/admin/prestations">Prestations</a>
                 <?php endif; ?>

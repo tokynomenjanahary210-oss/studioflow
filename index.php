@@ -3,6 +3,7 @@
 require 'vendor/autoload.php';
 
 require_once __DIR__ . '/controllers/CustomerController.php';
+require_once __DIR__ . '/controllers/ProductController.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/StudioController.php';
 require_once __DIR__ . '/controllers/EquipmentController.php';
@@ -12,6 +13,7 @@ require_once __DIR__ . '/controllers/RateController.php';
 require_once __DIR__ . '/controllers/ServiceController.php';
 
 $customerController = new CustomerController();
+$productController = new ProductController();
 $authController = new AuthController();
 $studioController = new StudioController();
 $equipmentController = new EquipmentController();
@@ -30,6 +32,12 @@ Flight::route('/bonjour/@nom', function ($nom) {
 });
 
 Flight::route('/clients', [$customerController, 'index']);
+Flight::route('GET /produits', [$productController, 'index']);
+Flight::route('GET /produits/nouveau', [$productController, 'create']);
+Flight::route('POST /produits/nouveau', [$productController, 'create']);
+Flight::route('GET /produits/@id/modifier', [$productController, 'edit']);
+Flight::route('POST /produits/@id/modifier', [$productController, 'edit']);
+Flight::route('GET /produits/@id', [$productController, 'show']);
 Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
 Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
 Flight::route('POST /clients/@id/supprimer', [$customerController, 'delete']);
