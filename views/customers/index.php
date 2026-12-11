@@ -28,7 +28,7 @@ require __DIR__ . '/../partials/page_start.php';
                 <p class="notice" role="status">Connexion réussie.</p>
             <?php endif; ?>
 
-            <form method="get" action="/clients" class="filter-form">
+            <form method="get" action="/clients" class="filter-form" data-search-debounce>
                 <p>
                     <label for="customer_query">Recherche</label><br>
                     <input id="customer_query" name="q" type="search" value="<?= htmlspecialchars($query) ?>" placeholder="Nom, contact, e-mail ou telephone">
