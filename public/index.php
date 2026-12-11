@@ -47,15 +47,12 @@ Flight::route('/', function () use ($root) {
 });
 
 Flight::route('/clients', [$customerController, 'index']);
-<<<<<<< HEAD
 Flight::route('GET /clients/supprimes', [$customerController, 'deletedIndex']);
 Flight::route('POST /clients/supprimes/@id', [$customerController, 'hardDelete']);
-=======
 Flight::route('GET /produits', [$productController, 'index']);
 Flight::route('GET|POST /produits/nouveau', [$productController, 'create']);
 Flight::route('GET|POST /produits/@id/modifier', [$productController, 'edit']);
 Flight::route('GET /produits/@id', [$productController, 'show']);
->>>>>>> c9d477ea8fc022f98e5a0a56692e780246c1c6ba
 Flight::route('GET|POST /clients/nouveau', [$customerController, 'create']);
 Flight::route('GET|POST /clients/@id/modifier', [$customerController, 'edit']);
 Flight::route('POST /clients/@id/supprimer', [$customerController, 'delete']);
