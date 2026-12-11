@@ -2,36 +2,29 @@
 $pageTitle = 'Accueil';
 require __DIR__ . '/partials/page_start.php';
 ?>
-<main class="content-card landing-hero">
-    <p class="eyebrow">UN ESPACE CRÉATIF POUR LA MUSIQUE</p>
-    <h1>MAKE ROOM<br>FOR SOUND.</h1>
-    <p class="landing-copy">A creative space for music. A smart space for management.</p>
-    <p class="landing-description">
-        Compare les bâtiments, découvre les équipements et trouve la salle
-        adaptée à ta prochaine session.
-    </p>
-    <div class="actions">
-        <a class="button" href="/studios">Découvrir les studios</a>
-        <?php if (!isset($_SESSION['user'])): ?>
-            <a class="text-link" href="/inscription">Créer un compte client</a>
-        <?php elseif (($_SESSION['user']['role'] ?? '') === 'utilisateur'): ?>
-            <a class="button button-outline" href="/reservations">Mes réservations</a>
-            <a class="text-link" href="/mon-compte">Mon profil</a>
-        <?php elseif (in_array(($_SESSION['user']['role'] ?? ''), ['gestionnaire', 'administrateur'], true)): ?>
-            <a class="button button-outline" href="/reservations">Ouvrir les réservations</a>
-        <?php endif; ?>
+<main class="home">
+    <section class="hero">
+        <img class="pic" src="/assets/img/studio0.jpg" alt="">
+        <h1 class="mark">STUDIO<br>FLOW</h1>
+        <div class="sub">
+            <h2 data-base="Faites de la place" data-ghost=" au son.| à votre groupe.| à la prochaine prise.">Faites de la place au son.</h2>
+            <div>
+                <p>Comparez les bâtiments, découvrez les équipements et réservez la salle adaptée à votre session.</p>
+                <div class="actions">
+                    <a class="button" href="/studios">Voir les salles</a>
+                    <?php if (!isset($_SESSION['user'])): ?><a href="/inscription">Créer un compte client</a>
+                    <?php else: ?><a href="/reservations">Voir les réservations</a><?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div class="marquee" aria-hidden="true"><div class="track"><span>Répétition</span><span>Enregistrement</span><span>Mixage</span><span>Mastering</span><span>Location</span></div></div>
+    <div class="studio-grid">
+        <a class="studio-card" href="/studios/A"><span class="studio-code">A</span><h3>Studio essentiel</h3><p>Vous apportez votre sonorisation et vos instruments.</p></a>
+        <a class="studio-card" href="/studios/B"><span class="studio-code">B</span><h3>Studio sonorisé</h3><p>La sonorisation est incluse, apportez vos instruments.</p></a>
+        <a class="studio-card" href="/studios/C"><span class="studio-code">C</span><h3>Studio équipé</h3><p>Sonorisation, instruments et technicien disponible.</p></a>
+        <a class="studio-card" href="/studios/D"><span class="studio-code">D</span><h3>Studio premium</h3><p>Équipement complet, technicien et confort en plus.</p></a>
     </div>
-    <svg class="landing-wave" viewBox="0 0 360 120" aria-hidden="true">
-        <g fill="none" stroke="#2458C5" stroke-width="2">
-            <path d="M0 60 C45 60 45 12 90 12 S135 108 180 108 225 12 270 12 315 60 360 60"/>
-            <path d="M0 60 C45 60 45 27 90 27 S135 93 180 93 225 27 270 27 315 60 360 60" opacity=".65"/>
-            <path d="M0 60 C45 60 45 42 90 42 S135 78 180 78 225 42 270 42 315 60 360 60" opacity=".4"/>
-        </g>
-    </svg>
-    <div class="home-facts" aria-label="Aperçu des studios">
-        <div><strong>04</strong><span>BÂTIMENTS</span></div>
-        <div><strong>24</strong><span>SALLES</span></div>
-        <div><strong>01</strong><span>ESPACE POUR CRÉER</span></div>
-    </div>
+    <div class="stats"><div><b data-n="4">4</b>bâtiments</div><div><b data-n="24">24</b>salles</div><div><b data-n="3">3</b>façons de réserver</div></div>
 </main>
 <?php require __DIR__ . '/partials/page_end.php'; ?>
