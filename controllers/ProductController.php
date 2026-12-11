@@ -13,14 +13,54 @@ class ProductController
             return;
         }
 
-        $products = Database::get()->query(
+        $db = Database::get();
+        $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+        $category = filter_var($_GET['category'] ?? null, FILTER_VALIDATE_INT);
+        $categoryId = $category !== false && $category > 0 ? $category : null;
+        $sort = is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'category';
+        $direction = is_string($_GET['dir'] ?? null) && strtolower($_GET['dir']) === 'desc' ? 'DESC' : 'ASC';
+        $sortMap = [
+            'category' => 'c.name',
+            'name' => 'p.name',
+            'price' => 'p.price',
+            'stock' => 'p.stock',
+        ];
+        $orderBy = $sortMap[$sort] ?? $sortMap['category'];
+        $conditions = ['p.deleted_at IS NULL'];
+        $parameters = [];
+        if ($categoryId !== null) {
+            $conditions[] = 'p.category_id = :category_id';
+            $parameters['category_id'] = $categoryId;
+        }
+        if ($query !== '') {
+            $escapedQuery = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query);
+            $conditions[] = '(p.name LIKE :query ESCAPE \'\\\' OR p.description LIKE :query ESCAPE \'\\\' OR c.name LIKE :query ESCAPE \'\\\')';
+            $parameters['query'] = '%' . $escapedQuery . '%';
+        }
+        $statement = $db->prepare(
             'SELECT p.id, p.name, p.description, p.price, p.unit, p.stock,
-                    c.name AS category_name
+                    c.id AS category_id, c.name AS category_name
              FROM product AS p
              JOIN category AS c ON c.id = p.category_id
-             WHERE p.deleted_at IS NULL
-             ORDER BY c.name, p.name'
-        )->fetchAll();
+             WHERE ' . implode(' AND ', $conditions) . '
+             ORDER BY ' . $orderBy . ' ' . $direction . ', p.id'
+        );
+        $statement->execute($parameters);
+        $products = $statement->fetchAll();
+        $categories = $db->query('SELECT id, name FROM category ORDER BY name')->fetchAll();
+        $filterParams = http_build_query(array_filter([
+            'q' => $query,
+            'category' => $categoryId,
+        ], static fn ($value): bool => $value !== '' && $value !== null));
+        $sortUrl = static function (string $key) use ($sort, $direction, $query, $categoryId): string {
+            $nextDirection = $sort === $key && $direction === 'ASC' ? 'desc' : 'asc';
+            return '/produits?' . http_build_query(array_filter([
+                'q' => $query,
+                'category' => $categoryId,
+                'sort' => $key,
+                'dir' => $nextDirection,
+            ], static fn ($value): bool => $value !== '' && $value !== null));
+        };
         $canManage = in_array($_SESSION['user']['role'], ['gestionnaire', 'administrateur'], true);
         require __DIR__ . '/../views/products/index.php';
     }

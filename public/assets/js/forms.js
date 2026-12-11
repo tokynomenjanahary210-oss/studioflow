@@ -16,6 +16,25 @@ if (roomSelect) {
     filterRoomEquipment();
 }
 
+document.querySelectorAll('form[data-search-debounce]').forEach(function (form) {
+    const searchInput = form.querySelector('input[type="search"]');
+    if (!searchInput) {
+        return;
+    }
+
+    let searchTimer;
+    searchInput.addEventListener('input', function () {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(function () {
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        }, 450);
+    });
+});
+
 const rateQuoteForm = document.querySelector('[data-rate-quote]');
 if (rateQuoteForm) {
     const quoteOutput = document.getElementById('rate-quote');

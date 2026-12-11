@@ -32,7 +32,7 @@ require __DIR__ . '/../partials/page_start.php';
     <?php if (($_GET['conflit'] ?? '') === '1'): ?><p class="notice" role="alert">Le créneau n’a pas pu être confirmé car la salle est déjà réservée.</p><?php endif; ?>
     <?php if (($_GET['deja_traitee'] ?? '') === '1'): ?><p class="notice" role="status">Cette demande n’est plus en attente ou n’existe pas.</p><?php endif; ?>
 
-    <form method="get" action="/reservations" class="filter-form">
+    <form method="get" action="/reservations" class="filter-form" data-search-debounce>
         <p>
             <label for="reservation_query">Recherche</label><br>
             <input id="reservation_query" name="q" type="search" value="<?= htmlspecialchars($query) ?>" placeholder="Client, salle, identifiant">
