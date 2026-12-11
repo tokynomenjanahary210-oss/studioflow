@@ -123,6 +123,7 @@ class CustomerController
             'phone' => '',
         ];
         $errors = [];
+        $fieldErrors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
@@ -138,10 +139,12 @@ class CustomerController
 
             if ($formData['name'] === '') {
                 $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
+                $fieldErrors['name'] = end($errors);
             }
 
             if ($formData['email'] !== '' && filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
                 $errors[] = 'L’adresse e-mail n’est pas valide.';
+                $fieldErrors['email'] = end($errors);
             }
 
             if ($errors === []) {
@@ -200,6 +203,7 @@ class CustomerController
             'phone' => $customer['phone'] ?? '',
         ];
         $errors = [];
+        $fieldErrors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!AuthController::validCsrfToken($_POST['csrf_token'] ?? null)) {
@@ -215,10 +219,12 @@ class CustomerController
 
             if ($formData['name'] === '') {
                 $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
+                $fieldErrors['name'] = end($errors);
             }
 
             if ($formData['email'] !== '' && filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
                 $errors[] = 'L’adresse e-mail n’est pas valide.';
+                $fieldErrors['email'] = end($errors);
             }
 
             if ($errors === []) {

@@ -32,11 +32,13 @@ require __DIR__ . '/../partials/page_start.php';
         <p>
             <label for="email">Adresse e-mail</label><br>
             <input id="email" name="email" type="email" required autocomplete="email"
-                   value="<?= htmlspecialchars($formData['email']) ?>">
+                   value="<?= htmlspecialchars($formData['email']) ?>" <?= isset($fieldErrors['email']) ? 'aria-invalid="true" aria-describedby="error_email"' : '' ?>>
+            <?php if (isset($fieldErrors['email'])): ?><span class="field-error" id="error_email"><?= htmlspecialchars($fieldErrors['email']) ?></span><?php endif; ?>
         </p>
         <p>
             <label for="password">Mot de passe</label><br>
-            <input id="password" name="password" type="password" required autocomplete="current-password">
+            <input id="password" name="password" type="password" required autocomplete="current-password" <?= isset($fieldErrors['password']) ? 'aria-invalid="true" aria-describedby="error_password"' : '' ?>>
+            <?php if (isset($fieldErrors['password'])): ?><span class="field-error" id="error_password"><?= htmlspecialchars($fieldErrors['password']) ?></span><?php endif; ?>
         </p>
         <button class="button" type="submit">Se connecter</button>
     </form>

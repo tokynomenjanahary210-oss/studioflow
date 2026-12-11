@@ -130,6 +130,7 @@ class AuthController
 
         $formData = ['name' => '', 'artist_name' => '', 'email' => '', 'phone' => ''];
         $errors = [];
+        $fieldErrors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
@@ -149,23 +150,30 @@ class AuthController
 
             if ($formData['name'] === '') {
                 $errors[] = 'Ton nom de contact est obligatoire.';
+                $fieldErrors['name'] = end($errors);
             }
             if ($formData['artist_name'] === '') {
                 $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
+                $fieldErrors['artist_name'] = end($errors);
             }
 
             if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
                 $errors[] = 'L’adresse e-mail n’est pas valide.';
+                $fieldErrors['email'] = end($errors);
             }
 
             if ($password === '') {
                 $errors[] = 'Le mot de passe est obligatoire.';
+                $fieldErrors['password'] = end($errors);
             } elseif ($password !== $passwordConfirmation) {
                 $errors[] = 'Les deux mots de passe ne correspondent pas.';
+                $fieldErrors['password_confirmation'] = end($errors);
             } elseif (strlen($password) > 72) {
                 $errors[] = 'Le mot de passe ne doit pas dépasser 72 octets.';
+                $fieldErrors['password'] = end($errors);
             } elseif ((function_exists('mb_strlen') ? mb_strlen($password, 'UTF-8') : strlen($password)) < 8) {
                 $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+                $fieldErrors['password'] = end($errors);
             }
 
             if ($errors === []) {
@@ -175,6 +183,7 @@ class AuthController
 
                 if ($statement->fetch() !== false) {
                     $errors[] = 'Cette adresse e-mail est déjà utilisée.';
+                    $fieldErrors['email'] = end($errors);
                 } else {
                     $algorithm = in_array('argon2id', password_algos(), true)
                         ? PASSWORD_ARGON2ID
@@ -211,6 +220,7 @@ class AuthController
                             $db->rollBack();
                         }
                         $errors[] = 'Le compte ou la fiche client n’a pas pu être créé.';
+                        $fieldErrors['email'] = end($errors);
                         Flight::response()->status(422);
                         require __DIR__ . '/../views/auth/register.php';
                         return;
@@ -252,6 +262,7 @@ class AuthController
 
         $formData = ['email' => ''];
         $errors = [];
+        $fieldErrors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!self::validCsrfToken($_POST['csrf_token'] ?? null)) {
@@ -270,6 +281,8 @@ class AuthController
             if ($this->loginAttemptCount($emailKey, $ipAddress) >= 5) {
                 self::writeAudit('connexion_echec', 'user', null, null);
                 $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
+                $fieldErrors['email'] = end($errors);
+                $fieldErrors['password'] = end($errors);
                 Flight::response()->status(422);
                 require __DIR__ . '/../views/auth/login.php';
                 return;
@@ -307,6 +320,8 @@ class AuthController
             $this->recordLoginAttempt($emailKey, $ipAddress);
             self::writeAudit('connexion_echec', 'user', null, $user !== false ? (int) $user['id'] : null);
             $errors[] = 'Adresse e-mail, mot de passe ou espace de connexion incorrect.';
+            $fieldErrors['email'] = end($errors);
+            $fieldErrors['password'] = end($errors);
             Flight::response()->status(422);
         }
 

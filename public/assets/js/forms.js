@@ -16,6 +16,11 @@ if (roomSelect) {
     filterRoomEquipment();
 }
 
+const firstInvalidField = document.querySelector('[aria-invalid="true"]');
+if (firstInvalidField) {
+    firstInvalidField.focus();
+}
+
 document.querySelectorAll('form[data-search-debounce]').forEach(function (form) {
     const searchInput = form.querySelector('input[type="search"]');
     if (!searchInput) {

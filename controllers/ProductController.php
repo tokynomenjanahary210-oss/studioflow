@@ -143,6 +143,11 @@ class ProductController
                 'stock' => (string) $product['stock'],
             ];
         $errors = [];
+        $fieldErrors = [];
+        $addError = static function (string $field, string $message) use (&$errors, &$fieldErrors): void {
+            $errors[] = $message;
+            $fieldErrors[$field] = $message;
+        };
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             foreach ($formData as $field => $default) {
@@ -159,28 +164,28 @@ class ProductController
             $price = filter_var($formData['price'], FILTER_VALIDATE_INT);
             $stock = filter_var($formData['stock'], FILTER_VALIDATE_INT);
             if ($categoryId === false || $categoryId < 1) {
-                $errors[] = 'Choisis une catégorie.';
+                $addError('category_id', 'Choisis une catégorie.');
             } else {
                 $categoryCheck = $db->prepare('SELECT 1 FROM category WHERE id = :id');
                 $categoryCheck->execute(['id' => $categoryId]);
                 if ($categoryCheck->fetchColumn() === false) {
-                    $errors[] = 'La catégorie choisie n’existe pas.';
+                    $addError('category_id', 'La catégorie choisie n’existe pas.');
                 }
             }
             if ($formData['name'] === '' || strlen($formData['name']) > 120) {
-                $errors[] = 'Le nom est obligatoire et ne doit pas dépasser 120 caractères.';
+                $addError('name', 'Le nom est obligatoire et ne doit pas dépasser 120 caractères.');
             }
             if (strlen($formData['description']) > 1000) {
-                $errors[] = 'La description ne doit pas dépasser 1 000 caractères.';
+                $addError('description', 'La description ne doit pas dépasser 1 000 caractères.');
             }
             if ($price === false || $price < 0) {
-                $errors[] = 'Le prix doit être un montant entier positif ou nul, en ariary.';
+                $addError('price', 'Le prix doit être un montant entier positif ou nul, en ariary.');
             }
             if (!in_array($formData['unit'], self::UNITS, true)) {
-                $errors[] = 'Choisis une unité de facturation valide.';
+                $addError('unit', 'Choisis une unité de facturation valide.');
             }
             if ($stock === false || $stock < 0) {
-                $errors[] = 'Le stock doit être un nombre entier positif ou nul.';
+                $addError('stock', 'Le stock doit être un nombre entier positif ou nul.');
             }
 
             if ($errors === []) {

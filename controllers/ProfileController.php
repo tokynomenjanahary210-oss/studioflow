@@ -47,6 +47,7 @@ class ProfileController
                 'email' => $account['email'],
             ];
         $errors = [];
+        $fieldErrors = [];
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             foreach ($formData as $field => $default) {
@@ -62,13 +63,37 @@ class ProfileController
             }
             if ($formData['name'] === '') {
                 $errors[] = 'Le nom est obligatoire.';
+                $fieldErrors['name'] = end($errors);
             }
             if (!$isStaff && $formData['artist_name'] === '') {
                 $errors[] = 'Le nom du groupe ou de l’artiste est obligatoire.';
+                $fieldErrors['artist_name'] = end($errors);
             }
             if (!$isStaff && $formData['contact_name'] === '') {
                 $errors[] = 'Le nom de contact est obligatoire.';
+                $fieldErrors['contact_name'] = end($errors);
             }
+<<<<<<< HEAD
+=======
+            if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
+                $errors[] = 'L’adresse e-mail n’est pas valide.';
+                $fieldErrors['email'] = end($errors);
+            } else {
+                $emailCheck = $db->prepare(
+                    'SELECT id FROM user
+                     WHERE email = :email AND id <> :user_id AND deleted_at IS NULL'
+                );
+                $emailCheck->execute([
+                    'email' => $formData['email'],
+                    'user_id' => $userId,
+                ]);
+                if ($emailCheck->fetch() !== false) {
+                    $errors[] = 'Cette adresse e-mail est déjà utilisée.';
+                    $fieldErrors['email'] = end($errors);
+                }
+            }
+
+>>>>>>> 3de25f5 (affichage des erreur dans les formulaire produit, client, inscription,connexion et profil)
             $currentPassword = is_string($_POST['current_password'] ?? null)
                 ? $_POST['current_password']
                 : '';
@@ -118,15 +143,20 @@ class ProfileController
                 $passwordRow = $passwordStatement->fetch();
                 if ($passwordRow === false || !password_verify($currentPassword, $passwordRow['password_hash'])) {
                     $errors[] = 'L’ancien mot de passe est incorrect.';
+                    $fieldErrors['current_password'] = end($errors);
                 }
                 if ($newPassword === '') {
                     $errors[] = 'Le nouveau mot de passe est obligatoire.';
+                    $fieldErrors['new_password'] = end($errors);
                 } elseif (strlen($newPassword) > 72) {
                     $errors[] = 'Le nouveau mot de passe ne doit pas dépasser 72 octets.';
+                    $fieldErrors['new_password'] = end($errors);
                 } elseif ((function_exists('mb_strlen') ? mb_strlen($newPassword, 'UTF-8') : strlen($newPassword)) < 8) {
                     $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+                    $fieldErrors['new_password'] = end($errors);
                 } elseif ($newPassword !== $newPasswordConfirmation) {
                     $errors[] = 'La confirmation du nouveau mot de passe ne correspond pas.';
+                    $fieldErrors['new_password_confirmation'] = end($errors);
                 } else {
                     $algorithm = in_array('argon2id', password_algos(), true)
                         ? PASSWORD_ARGON2ID

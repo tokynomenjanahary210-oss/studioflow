@@ -108,7 +108,7 @@ Les valeurs du formulaire GET (`q`, `status`, `from`, `to`, `sort`, `dir`) sont 
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné (les erreurs sont actuellement regroupées en haut du formulaire)
+- [ ] Message d'erreur affiché près du champ concerné (ajouté aux formulaires produit, client, inscription, connexion et profil ; reste à étendre aux formulaires de réservation et d’administration)
 - [x] Saisie conservée après une erreur
 - [x] Protection contre le double envoi (bouton désactivé ou jeton CSRF)
 - [x] Validation côté serveur au moins aussi stricte que côté client
@@ -237,6 +237,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 |---|---|---|---|---|
 | Étape 1 | Codex | Catalogue produits : lecture par les utilisateurs, création/modification par l’équipe, stock | Syntaxe PHP contrôlée et migration appliquée ; essais navigateur et explication par les deux membres à faire | Code relu, aucun produit ni stock fictif ajouté |
 | Étape 3 | Codex | Ajouter la recherche avec délai et le tri/filtre du catalogue produits | Relecture du code ; essai navigateur et vérification avec plusieurs résultats à faire | Paramètres de recherche conservés dans l’adresse ; catégories et colonnes de tri autorisées par liste blanche |
+| Étape 4 | Codex | Afficher les erreurs de validation près des champs produit, client, compte et profil | Relecture du code et vérification de syntaxe ; essai volontaire avec données invalides à faire | Le résumé général est conservé ; champs liés avec `aria-invalid`/`aria-describedby` et focus sur le premier champ invalide |
 | Étapes 1–2 | Codex | Aide sur les comptes, rôles, fiches clients et réservations horaires | L’utilisateur a confirmé que plusieurs pages s’affichent et a vérifié un refus 403 ; le scénario complet reste à refaire par le binôme | Le projet a gardé les rôles et règles métier demandés ; les tests non rapportés restent à faire |
 | Étape 9 | Codex | Refaire la maquette et appliquer le style aux différentes pages | Après correction du chargement CSS, l’utilisateur a confirmé que le style s’affiche ; mesure du contraste et essai mobile non faits | Styles centralisés et page publique synchronisée |
 
@@ -254,7 +255,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| 2026-12-11 | À compléter | Ajout du catalogue produits, recherche/filtre/tri, mise à jour de ce suivi | Essais navigateur de la liste, fiche, création, modification, droits et filtres ; saisie des durées et identifiants ETU | Vérification par les deux membres à compléter |
+| 2026-12-11 | À compléter | Catalogue produits, recherche/filtre/tri, erreurs près des champs produit/client/compte/profil, mise à jour de ce suivi | Essais navigateur de la liste, formulaires, droits et filtres ; étendre les erreurs près des champs aux formulaires réservation/admin | Vérification par les deux membres et identifiants ETU à compléter |
 
 ---
 
