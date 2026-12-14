@@ -28,7 +28,9 @@
 - [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
 - [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :**
+
+Le premier prérequis parle d’un parcours de commande avec lignes `order_line`. Dans StudioFlow, le parcours courant est celui des réservations : les contrôleurs calculent le montant depuis les tarifs de salle et les prestations, tandis que `order_line` reste dans le schéma et les données de démonstration, sans être utilisé par les contrôleurs. Il faut confirmer avec le binôme si cette évolution du sujet est acceptée avant de valider ce prérequis. Les prérequis de recherche/tri, suppression logique, tableau de bord/profil et documentation existent dans le code, mais les cases restent à cocher après leur démonstration par le binôme.
 
 ---
 
@@ -134,14 +136,14 @@ Un nouveau compte peut se connecter et consulter les pages publiques, mais ne pe
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | À tester avec `expires_at` modifié dans la base |
-| Jeton de réinitialisation déjà utilisé | Refusé | À tester en ouvrant une seconde fois le lien utilisé |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Implémenté ; test navigateur à réaliser |
-| Plusieurs demandes rapprochées | Limite appliquée | Implémenté à trois demandes par adresse et IP |
-| Accès au journal avec un compte non administrateur | Refus (403) | Vérifié : redirection vers connexion hors session ; test connecté à réaliser |
-| Changement de statut non autorisé par un utilisateur | Refus | Contrôle serveur existant selon les rôles |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Réussi sur une copie temporaire isolée : refus avec message clair |
+| Jeton de réinitialisation déjà utilisé | Refusé | Réussi sur une copie temporaire isolée : seconde utilisation refusée |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Réussi sur une copie temporaire isolée : même message pour adresse connue, inconnue et demande limitée |
+| Plusieurs demandes rapprochées | Limite appliquée | Réussi sur une copie temporaire isolée : après trois demandes, aucun nouveau lien n’est créé |
+| Accès au journal avec un compte non administrateur | Refus (403) | Réussi sur une copie temporaire isolée : rôle utilisateur refusé en 403 ; consultation et filtre admin vérifiés |
+| Changement de statut non autorisé par un utilisateur | Refus | Réussi sur une copie temporaire isolée : client refusé, transition invalide refusée et transition valide historisée |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** jeton de vérification d’e-mail valide, expiré et déjà utilisé ; ancienne adresse conservée pendant une demande de changement, puis remplacée seulement après confirmation ; réservation bloquée pour un compte non vérifié ; syntaxe PHP vérifiée sur les fichiers du projet. Tous les scénarios fonctionnels ont été exercés sur une copie temporaire de la base, sans toucher à la base du projet. La démonstration via navigateur et la validation par les deux membres restent à faire.
 
 ---
 
@@ -163,6 +165,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | 1 | Copilot | Implémenter les fonctions niveau 3 en restant compatible avec le code existant | Syntaxe PHP, reconstruction SQLite et routes testées | Résultats vérifiés et ajustés |
+| 5 | ChatGPT/Codex | Revoir et vérifier les scénarios de sécurité de la partie 1 | Contrôleurs exercés sur une copie SQLite temporaire ; syntaxe PHP vérifiée | Résultats consignés dans ce suivi ; démonstration à refaire par le binôme |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -177,6 +180,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 2026-12-11 | À compléter | Migration 008, sécurité des comptes, journal, historique des statuts | Tests navigateur détaillés | Vérification complète à poursuivre |
+| 2026-12-14 | À compléter | Tests des contrôleurs sur copie temporaire isolée, vérification de la syntaxe PHP | Démonstration navigateur et validation par le binôme | Parcours HTTP à confirmer |
 
 ---
 

@@ -73,27 +73,6 @@ class ProfileController
                 $errors[] = 'Le nom de contact est obligatoire.';
                 $fieldErrors['contact_name'] = end($errors);
             }
-<<<<<<< HEAD
-=======
-            if (filter_var($formData['email'], FILTER_VALIDATE_EMAIL) === false) {
-                $errors[] = 'L’adresse e-mail n’est pas valide.';
-                $fieldErrors['email'] = end($errors);
-            } else {
-                $emailCheck = $db->prepare(
-                    'SELECT id FROM user
-                     WHERE email = :email AND id <> :user_id AND deleted_at IS NULL'
-                );
-                $emailCheck->execute([
-                    'email' => $formData['email'],
-                    'user_id' => $userId,
-                ]);
-                if ($emailCheck->fetch() !== false) {
-                    $errors[] = 'Cette adresse e-mail est déjà utilisée.';
-                    $fieldErrors['email'] = end($errors);
-                }
-            }
-
->>>>>>> 3de25f5 (affichage des erreur dans les formulaire produit, client, inscription,connexion et profil)
             $currentPassword = is_string($_POST['current_password'] ?? null)
                 ? $_POST['current_password']
                 : '';
@@ -110,6 +89,7 @@ class ProfileController
             if ($emailChangeRequested) {
                 if (filter_var($pendingEmail, FILTER_VALIDATE_EMAIL) === false) {
                     $errors[] = 'La nouvelle adresse e-mail n’est pas valide.';
+                    $fieldErrors['pending_email'] = end($errors);
                 } else {
                     $emailCheck = $db->prepare(
                         'SELECT id FROM user
@@ -118,6 +98,7 @@ class ProfileController
                     $emailCheck->execute(['email' => $pendingEmail, 'user_id' => $userId]);
                     if ($emailCheck->fetch() !== false) {
                         $errors[] = 'Cette adresse e-mail est déjà utilisée.';
+                        $fieldErrors['pending_email'] = end($errors);
                     }
                     $passwordCheck = $db->prepare(
                         'SELECT password_hash FROM user WHERE id = :id AND deleted_at IS NULL'
@@ -126,12 +107,14 @@ class ProfileController
                     $passwordRow = $passwordCheck->fetch();
                     if ($passwordRow === false || !password_verify($currentPassword, $passwordRow['password_hash'])) {
                         $errors[] = 'Le mot de passe actuel est incorrect.';
+                        $fieldErrors['current_password'] = end($errors);
                     }
                 }
             }
 
             if ($emailChangeRequested && $currentPassword === '') {
                 $errors[] = 'Saisis ton mot de passe actuel pour changer l’adresse e-mail.';
+                $fieldErrors['current_password'] = end($errors);
             }
             $passwordRequested = $newPassword !== '' || $newPasswordConfirmation !== '';
             $newPasswordHash = null;

@@ -54,16 +54,12 @@ require __DIR__ . '/../partials/page_start.php';
             <?php if (isset($fieldErrors['contact_name'])): ?><span class="field-error" id="error_contact_name"><?= htmlspecialchars($fieldErrors['contact_name']) ?></span><?php endif; ?>
         </p>
         <p><label for="email">E-mail du compte *</label><br>
-<<<<<<< HEAD
             <input id="email" name="email" type="email" readonly autocomplete="email" value="<?= htmlspecialchars($formData['email']) ?>">
         </p>
         <p><label for="pending_email">Nouvelle adresse e-mail (facultative)</label><br>
-            <input id="pending_email" name="pending_email" type="email" autocomplete="email" value="<?= htmlspecialchars($account['pending_email'] ?? '') ?>">
+            <input id="pending_email" name="pending_email" type="email" autocomplete="email" value="<?= htmlspecialchars($account['pending_email'] ?? '') ?>" <?= isset($fieldErrors['pending_email']) ? 'aria-invalid="true" aria-describedby="error_pending_email"' : '' ?>>
+            <?php if (isset($fieldErrors['pending_email'])): ?><span class="field-error" id="error_pending_email"><?= htmlspecialchars($fieldErrors['pending_email']) ?></span><?php endif; ?>
             <span>L’adresse actuelle reste active jusqu’à confirmation du lien envoyé à la nouvelle adresse.</span>
-=======
-            <input id="email" name="email" type="email" required autocomplete="email" value="<?= htmlspecialchars($formData['email']) ?>" <?= isset($fieldErrors['email']) ? 'aria-invalid="true" aria-describedby="error_email"' : '' ?>>
-            <?php if (isset($fieldErrors['email'])): ?><span class="field-error" id="error_email"><?= htmlspecialchars($fieldErrors['email']) ?></span><?php endif; ?>
->>>>>>> 3de25f5 (affichage des erreur dans les formulaire produit, client, inscription,connexion et profil)
         </p>
         <p><label for="phone">Téléphone</label><br>
             <input id="phone" name="phone" type="tel" autocomplete="tel" value="<?= htmlspecialchars($formData['phone']) ?>">
